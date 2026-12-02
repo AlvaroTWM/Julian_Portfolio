@@ -86,10 +86,20 @@ const grouped = (stack: string[]) =>
 				const m = media[featured.id];
 				return (
 					<article class="featured" style={`--tint: ${m.tint}`} aria-labelledby="featured-title">
-						<button class="featured-shot" type="button" data-id={featured.id} aria-haspopup="dialog" aria-controls={`panel-${featured.id}`}>
-							<img src={m.preview!.src} alt="" width={m.preview!.width} height={m.preview!.height} loading="eager" decoding="async" />
-							<span class="visually-hidden">{S.open(featured.title)}</span>
-						</button>
+						<div class="featured-media">
+							<button class="featured-shot" type="button" data-id={featured.id} aria-haspopup="dialog" aria-controls={`panel-${featured.id}`}>
+								<img src={m.preview!.src} alt="" width={m.preview!.width} height={m.preview!.height} loading="eager" decoding="async" />
+								<span class="visually-hidden">{S.open(featured.title)}</span>
+							</button>
+							<span class="featured-polaroid" aria-hidden="true">
+								<svg class="pin" viewBox="0 0 14 38" focusable="false">
+									<rect x="1" y="0" width="5.5" height="38" rx="1.5" />
+									<rect x="7.5" y="0" width="5.5" height="38" rx="1.5" />
+									<path class="spring" d="M3 15 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0" />
+								</svg>
+								<img src={m.thumb} alt="" width="480" height="480" loading="eager" decoding="async" />
+							</span>
+						</div>
 						<div class="featured-body">
 							<p class="featured-label mono">
 								<span aria-hidden="true">★</span> {S.featured} · {featured.year}
@@ -714,6 +724,40 @@ const grouped = (stack: string[]) =>
 		.featured {
 			grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
 		}
+	}
+
+	.featured-media {
+		position: relative;
+	}
+
+	/* The flagship's own polaroid, pinned on the corner of its screenshot. */
+	.featured-polaroid {
+		position: absolute;
+		left: -0.5rem;
+		bottom: -1.75rem;
+		z-index: 2;
+		width: clamp(5.5rem, 11vw, 8.5rem);
+		padding: 0.4rem 0.4rem 1.35rem;
+		border-radius: 3px;
+		background: #fbf9f5;
+		transform: rotate(-6deg);
+		box-shadow:
+			0 1px 2px rgb(0 0 0 / 0.3),
+			0 18px 30px -14px rgb(0 0 0 / 0.8);
+		pointer-events: none;
+	}
+
+	.featured-polaroid img {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 1;
+		object-fit: cover;
+	}
+
+	.featured-polaroid .pin {
+		top: -1.3rem;
+		--rot: 4deg;
 	}
 
 	.featured-shot {
