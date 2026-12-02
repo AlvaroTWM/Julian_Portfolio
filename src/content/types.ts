@@ -152,6 +152,6 @@ export type Content = {
 	jobs: { role: string; org: string; period: string; points: string[] }[];
 	education: { title: string; org: string; period: string }[];
 	stack: { group: string; items: string[] }[];
-	about: { paragraphs: string[]; languages: { name: string; level: string }[] };
-	contact: { pitch: string; cvLabel: (label: string) => string };
+	about: { paragraphs: string[]; languages: { name: string; level: string; score: number }[] };
+	contact: { pitch: string; cvLabel: (label: string) => string; copy: string; copied: string; now: string };
 };

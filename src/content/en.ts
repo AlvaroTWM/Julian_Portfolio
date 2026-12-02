@@ -83,7 +83,6 @@ export const en: Content = {
 		now: 'Data Analyst at Banco Itaú Paraguay, since November 2026.',
 	},
 	cvs: [
-		{ label: 'CV · Data Engineering', href: site.cv.dataEngineer },
 		{ label: 'CV · Software Development', href: site.cv.developer },
 	],
 	caseStudies: [
@@ -413,13 +412,16 @@ export const en: Content = {
 			'I prefer simple systems that keep working: small steps, version control and processes that someone else can run without asking me. Outside work I build side projects to learn things properly, from a talent directory to a fighting game in plain JavaScript.',
 		],
 		languages: [
-			{ name: 'Spanish', level: 'native' },
-			{ name: 'Portuguese', level: 'C1' },
-			{ name: 'English', level: 'B1, studying toward B2' },
+			{ name: 'Spanish', level: 'native', score: 5 },
+			{ name: 'Portuguese', level: 'C1', score: 4 },
+			{ name: 'English', level: 'B1, studying toward B2', score: 3 },
 		],
 	},
 	contact: {
 		pitch: 'I am looking for a remote role as a software developer or automation engineer. If you think I could help your team, write to me.',
 		cvLabel: (label) => label.replace('CV · ', 'CV, '),
+		copy: 'Copy email',
+		copied: 'Copied!',
+		now: 'Now',
 	},
 };

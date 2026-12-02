@@ -14,7 +14,8 @@ const links = [
 ];
 ---
 
-<header class="site-header wrap wide">
+<header class="site-header" data-header>
+	<div class="bar wrap wide">
 	<a class="site-name" href={t.path}>{site.name}</a>
 	<nav aria-label={t.ui.nav.mainLabel}>
 		<ul>
@@ -32,16 +33,46 @@ const links = [
 			</li>
 		</ul>
 	</nav>
+	</div>
 </header>
 
+<script>
+	// Show a bottom border once the page has scrolled.
+	const header = document.querySelector<HTMLElement>('[data-header]');
+	if (header) {
+		const update = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
+		update();
+		window.addEventListener('scroll', update, { passive: true });
+	}
+</script>
+
 <style>
+	/* Stays on top while scrolling, over a blurred translucent band. */
 	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 30;
+		border-bottom: 1px solid transparent;
+		background: color-mix(in srgb, var(--bg) 78%, transparent);
+		backdrop-filter: blur(12px) saturate(1.2);
+		-webkit-backdrop-filter: blur(12px) saturate(1.2);
+		transition:
+			border-color 0.3s ease,
+			box-shadow 0.3s ease;
+	}
+
+	.site-header.is-scrolled {
+		border-bottom-color: var(--line);
+		box-shadow: 0 10px 30px -20px rgb(14 10 20 / 0.6);
+	}
+
+	.bar {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding-top: 1.5rem;
-		padding-bottom: 1.5rem;
+		padding-top: 1rem;
+		padding-bottom: 1rem;
 		font-size: 0.9375rem;
 	}
 
