@@ -37,7 +37,7 @@ export const media: Record<string, Media> = {
 		preview: { src: '/projects/preview/loyalty.webp', width: 1400, height: 784 },
 		tint: '#6d5bf5',
 	},
-	'report-automation': { tint: '#9b6bff', glyph: 'SQL → n8n' },
+	'report-automation': { tint: '#9b6bff', glyph: 'Airflow → n8n' },
 	talentlink: {
 		thumb: '/projects/thumbs/talentlink.webp',
 		preview: { src: '/projects/preview/talentlink.webp', width: 1200, height: 627 },
@@ -76,6 +76,7 @@ const groups: Record<string, 'frontend' | 'backend' | 'data' | 'infra'> = {
 	Python: 'data',
 	dbt: 'data',
 	Dagster: 'data',
+	Airflow: 'data',
 	DuckDB: 'data',
 	PostgreSQL: 'data',
 	'Amazon Athena': 'data',
