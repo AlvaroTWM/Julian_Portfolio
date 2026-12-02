@@ -46,7 +46,9 @@
 		"scroller",
 		"spotify",
 		"travelling",
-		"Vlxn"
+		"Vlxn",
+		"hyperautomation",
+		"Hyperautomator"
 	],
 	"overrides": [
 		{
@@ -58,7 +60,9 @@
 				"reintenta",
 				"tenés",
 				"testear",
-				"recobros"
+				"recobros",
+				"hiperautomatización",
+				"Hiperautomatizador"
 			]
 		}
 	]

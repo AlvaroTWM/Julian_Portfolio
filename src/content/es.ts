@@ -6,10 +6,10 @@ export const es: Content = {
 	locale: 'es_PY',
 	path: '/es/',
 	meta: {
-		title: 'Julian Arámbulo · Data Engineer y desarrollador de software',
+		title: 'Julian Arámbulo · Desarrollador de software e hiperautomatización',
 		description:
-			'Julian Arámbulo es data engineer y desarrollador de software en Asunción, Paraguay (UTC−3). Trabaja con SQL, Python, AWS y las herramientas web alrededor de los datos. Disponible para trabajo remoto.',
-		ogAlt: 'Julian Arámbulo, Data Engineer y desarrollador de software',
+			'Julian Arámbulo es desarrollador de software enfocado en hiperautomatización, en Asunción, Paraguay (UTC−3). Conecta sistemas y automatiza procesos con n8n, Airflow, Python, TypeScript y AWS. Disponible para trabajo remoto.',
+		ogAlt: 'Julian Arámbulo, desarrollador de software e hiperautomatización',
 	},
 	ui: {
 		skip: 'Ir al contenido',
@@ -67,13 +67,13 @@ export const es: Content = {
 		introMadeBy: 'CREADO POR',
 	},
 	hero: {
-		role: 'Data Engineer y desarrollador de software',
+		role: 'Desarrollador de software · Hiperautomatización',
 		location: 'Asunción, Paraguay',
 		availability: 'Disponible para trabajo remoto',
-		lead: 'Construyo los pipelines que hay detrás de los dashboards.',
+		lead: 'Automatizo el trabajo que nadie debería hacer a mano.',
 		body: [
 			'Durante tres años trabajé del lado de los reportes en banca y retail: el SQL, los procesos programados y los dashboards que los equipos abren cada mañana. Lo que más disfrutaba no era el gráfico, sino lograr que los datos llegaran a tiempo y correctos, sin que nadie tuviera que hacerlo a mano.',
-			'Ese es el trabajo al que me quiero dedicar de lleno. Uso SQL, Python y AWS del lado de los datos, y TypeScript, React y Node.js cuando los datos necesitan una aplicación alrededor.',
+			'Ese es el trabajo al que me quiero dedicar de lleno: conectar sistemas, orquestar procesos con n8n y Airflow, y construir las aplicaciones alrededor con TypeScript, React y Node.js. Los datos siguen en el centro: SQL, Python y AWS son cómo me aseguro de que lo que se mueve sea correcto.',
 		],
 		now: 'Data Analyst en Banco Itaú Paraguay desde noviembre de 2026.',
 	},
@@ -299,13 +299,13 @@ export const es: Content = {
 		flip: 'Dar vuelta la foto para ver mi ficha de personaje',
 		title: 'Ficha de personaje',
 		classLabel: 'Clase',
-		classValue: 'Data Engineer',
+		classValue: 'Hiperautomatizador',
 		skillsLabel: 'Habilidades',
 		skills: [
+			{ name: 'n8n', level: 5 },
 			{ name: 'SQL', level: 5 },
-			{ name: 'Python', level: 4 },
 			{ name: 'TypeScript', level: 4 },
-			{ name: 'AWS', level: 3 },
+			{ name: 'Python', level: 4 },
 		],
 		languagesLabel: 'Idiomas',
 		languages: 'Español · Portugués · Inglés (camino a B2)',
@@ -369,7 +369,7 @@ export const es: Content = {
 		],
 	},
 	contact: {
-		pitch: 'Busco un puesto remoto como data engineer o desarrollador de software. Si creés que puedo sumar a tu equipo, escribime.',
+		pitch: 'Busco un puesto remoto como desarrollador de software o de hiperautomatización. Si creés que puedo sumar a tu equipo, escribime.',
 		cvLabel: (label) => label.replace('CV · ', 'CV, '),
 	},
 };

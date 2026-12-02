@@ -6,10 +6,10 @@ export const en: Content = {
 	locale: 'en_US',
 	path: '/',
 	meta: {
-		title: 'Julian Arámbulo · Data Engineer & Software Developer',
+		title: 'Julian Arámbulo · Software Developer & Hyperautomation',
 		description:
-			'Julian Arámbulo is a data engineer and software developer in Asunción, Paraguay (UTC−3), working with SQL, Python, AWS and the web tools around the data. Open to remote roles.',
-		ogAlt: 'Julian Arámbulo, Data Engineer & Software Developer',
+			'Julian Arámbulo is a software developer focused on hyperautomation in Asunción, Paraguay (UTC−3). He connects systems and automates processes with n8n, Airflow, Python, TypeScript and AWS. Open to remote roles.',
+		ogAlt: 'Julian Arámbulo, Software Developer & Hyperautomation',
 	},
 	ui: {
 		skip: 'Skip to content',
@@ -67,13 +67,13 @@ export const en: Content = {
 		introMadeBy: 'MADE BY',
 	},
 	hero: {
-		role: 'Data Engineer & Software Developer',
+		role: 'Software Developer · Hyperautomation',
 		location: 'Asunción, Paraguay',
 		availability: 'Open to remote roles',
-		lead: 'I build the pipelines behind the dashboards.',
+		lead: 'I automate the work nobody should be doing by hand.',
 		body: [
 			'For three years I worked on the reporting side of banking and retail: the SQL, the scheduled jobs and the dashboards that teams open every morning. The part I enjoyed most was never the chart. It was getting the data there on time and correct, without anyone doing it by hand.',
-			'That is the work I want to do full time. I use SQL, Python and AWS on the data side, and TypeScript, React and Node.js when the data needs an application around it.',
+			'That is the work I want to do full time: connecting systems, orchestrating processes with n8n and Airflow, and building the applications around them with TypeScript, React and Node.js. Data stays at the core: SQL, Python and AWS are how I make sure what moves is correct.',
 		],
 		now: 'Data Analyst at Banco Itaú Paraguay, since November 2026.',
 	},
@@ -298,13 +298,13 @@ export const en: Content = {
 		flip: 'Flip the photo to see my character card',
 		title: 'Character card',
 		classLabel: 'Class',
-		classValue: 'Data Engineer',
+		classValue: 'Hyperautomator',
 		skillsLabel: 'Skills',
 		skills: [
+			{ name: 'n8n', level: 5 },
 			{ name: 'SQL', level: 5 },
-			{ name: 'Python', level: 4 },
 			{ name: 'TypeScript', level: 4 },
-			{ name: 'AWS', level: 3 },
+			{ name: 'Python', level: 4 },
 		],
 		languagesLabel: 'Languages',
 		languages: 'Spanish · Portuguese · English (B2 in progress)',
@@ -368,7 +368,7 @@ export const en: Content = {
 		],
 	},
 	contact: {
-		pitch: 'I am looking for a remote role as a data engineer or software developer. If you think I could help your team, write to me.',
+		pitch: 'I am looking for a remote role as a software developer or automation engineer. If you think I could help your team, write to me.',
 		cvLabel: (label) => label.replace('CV · ', 'CV, '),
 	},
 };

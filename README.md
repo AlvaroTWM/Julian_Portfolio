@@ -1,6 +1,6 @@
 # julian-portafolio
 
-Personal site of Julian Arámbulo, data engineer and software developer in Asunción, Paraguay.
+Personal site of Julian Arámbulo, software developer focused on hyperautomation in Asunción, Paraguay.
 Live at https://julian-portafolio.vercel.app
 
 ## Stack
