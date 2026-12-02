@@ -112,15 +112,17 @@ export const es: Content = {
 			kind: 'Aplicación full stack · en producción',
 			year: '2025',
 			summary:
-				'Un solo panel para el equipo de alianzas de un programa de fidelización: importaciones, validaciones, deudas y pagos.',
+				'El panel donde más de 500 personas de distintas áreas siguen qué aliados pagan, qué deben y cuándo: deudas cargadas solas, facturas, moras y campañas.',
 			problem:
-				'El equipo de alianzas seguía los datos de los aliados, las validaciones y los pagos en planillas y herramientas separadas, sin un lugar único para ver qué estaba pendiente.',
+				'Saber qué aliados pagaban y cuáles no era prácticamente imposible: las deudas nuevas, las facturas y los cobros vivían en planillas y correos separados, sin historial confiable.',
 			built: [
-				'Una interfaz en React y TypeScript para importaciones, validaciones y seguimiento de deudas y pagos.',
-				'Una API en Node.js sobre Amazon Aurora para los datos transaccionales.',
-				'Importaciones de archivos guardadas en S3 y consultadas con Athena para historial y reportes.',
+				'Carga automática de las deudas nuevas: el backoffice toma los archivos que genera el DAG de reportes automáticos y los impacta en Amazon Aurora, sin carga manual.',
+				'Asignación de facturas, fechas de cobro, control de moras y seguimiento de cada aliado, con dashboards y gráficos.',
+				'Un módulo de campañas express para subir las bases de usuarios asignados a cada campaña.',
+				'Interfaz en React y TypeScript con una API en Node.js; archivos en S3 consultados con Athena para el historial.',
 			],
-			result: 'En producción dentro de la empresa. La versión pública funciona como demo con datos ficticios.',
+			result:
+				'Pasó de ser imposible saber quién pagaba a tener el historial completo de cada aliado. Lo usan más de 500 personas de distintas áreas. La versión pública es una demo con datos ficticios.',
 			stack: ['React', 'TypeScript', 'Node.js', 'TailwindCSS', 'Amazon Aurora', 'Amazon Athena', 'Amazon S3'],
 			flow: [
 				{ label: 'Cliente', items: ['React + TS'] },

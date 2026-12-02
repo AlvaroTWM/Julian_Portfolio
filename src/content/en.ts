@@ -111,15 +111,18 @@ export const en: Content = {
 			title: 'Loyalty HUB backoffice',
 			kind: 'Full-stack application · in production',
 			year: '2025',
-			summary: 'One panel for a loyalty program’s partnerships team: imports, validations, debts and payments.',
+			summary:
+				'The panel where 500+ people across departments track which partners pay, what they owe and when: debts loaded automatically, invoices, late payments and campaigns.',
 			problem:
-				'The partnerships team tracked partner data, validations and payments across spreadsheets and separate tools, with no single place to see what was pending.',
+				'Knowing which partners paid and which did not was close to impossible: new debts, invoices and collections lived in separate spreadsheets and emails, with no reliable history.',
 			built: [
-				'A React and TypeScript interface for imports, validations, and debt and payment tracking.',
-				'A Node.js API on top of Amazon Aurora for transactional data.',
-				'File imports stored in S3 and queried with Athena for history and reporting.',
+				'Automatic loading of new debts: the backoffice picks up the files produced by the automated reports DAG and writes them to Amazon Aurora, with no manual upload.',
+				'Invoice assignment, collection dates, late-payment control and per-partner follow-up, with dashboards and charts.',
+				'An express campaigns module to upload the user lists assigned to each campaign.',
+				'React and TypeScript interface with a Node.js API; files in S3 queried with Athena for history.',
 			],
-			result: 'In production inside the company. The public version runs as a demo with mock data.',
+			result:
+				'It went from impossible to know who paid to a full history for every partner. Used by 500+ people across departments. The public version is a demo with mock data.',
 			stack: ['React', 'TypeScript', 'Node.js', 'TailwindCSS', 'Amazon Aurora', 'Amazon Athena', 'Amazon S3'],
 			flow: [
 				{ label: 'Client', items: ['React + TS'] },
