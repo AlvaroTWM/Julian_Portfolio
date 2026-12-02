@@ -479,4 +479,25 @@ const P = t.ui.pipelines;
 			animation: none;
 		}
 	}
+
+	/* Phones: fade the right edge so it reads as "scroll for more"; the fade
+	   goes away once the scroller reaches its end (where supported). */
+	@media (max-width: 40rem) {
+		@supports (animation-timeline: scroll()) {
+			.scroller {
+				mask-image: linear-gradient(to right, #000 calc(100% - var(--fade, 3rem)), transparent);
+				animation: edge-fade linear both;
+				animation-timeline: scroll(self inline);
+			}
+
+			@keyframes edge-fade {
+				90% {
+					--fade: 3rem;
+				}
+				to {
+					--fade: 0rem;
+				}
+			}
+		}
+	}
 </style>

@@ -116,13 +116,12 @@ export const en: Content = {
 			kind: 'Full-stack application · in production',
 			year: '2025',
 			summary:
-				'The panel where 500+ people across departments track which partners pay, what they owe and when: debts loaded automatically, invoices, late payments and campaigns.',
+				'Built for the operations and sales teams: one panel to follow up on every partner, what they pay, what they owe and when.',
 			problem:
 				'Knowing which partners paid and which did not was close to impossible: new debts, invoices and collections lived in separate spreadsheets and emails, with no reliable history.',
 			built: [
 				'Automatic loading of new debts: the backoffice picks up the files produced by the automated reports DAG and writes them to Amazon Aurora, with no manual upload.',
 				'Invoice assignment, collection dates, late-payment control and per-partner follow-up, with dashboards and charts.',
-				'An express campaigns module to upload the user lists assigned to each campaign.',
 				'React and TypeScript interface with a Node.js API; files in S3 queried with Athena for history.',
 			],
 			result:
@@ -143,7 +142,6 @@ export const en: Content = {
 			highlights: [
 				{ value: '500+', label: 'people across departments use it' },
 				{ value: '0', label: 'manual uploads of new debts' },
-				{ value: 'Express', label: 'campaigns with assigned user lists' },
 			],
 		},
 		{
@@ -246,7 +244,6 @@ export const en: Content = {
 				{ id: 'app', label: 'Backoffice', tool: 'React + Node.js', detail: 'The panel used by 500+ people across departments.', col: 4, row: 0 },
 				{ id: 'billing', label: 'Collections', tool: 'Invoices & late fees', detail: 'Invoice assignment, collection dates, late-payment control and per-partner follow-up.', col: 5, row: 0 },
 				{ id: 'dash', label: 'Analysis', tool: 'Dashboards', detail: 'Dashboards and charts with collection history, overdue debt and concentration by partner.', col: 5, row: 1 },
-				{ id: 'camp', label: 'Campaigns', tool: 'Express campaigns', detail: 'User lists assigned to each campaign are uploaded straight from the panel.', col: 3, row: 1 },
 			],
 			edges: [
 				['dag', 's3'],
@@ -255,14 +252,12 @@ export const en: Content = {
 				['aurora', 'app'],
 				['app', 'billing'],
 				['app', 'dash'],
-				['camp', 'app'],
 			],
 			steps: [
 				{ title: 'Debts come out of the reports DAG', text: 'Each month the automated reports DAG produces the files with the debts and drops them in S3.', nodes: ['dag', 's3'] },
 				{ title: 'They load into Aurora on their own', text: 'The backoffice is linked to those files: it detects new debts and writes them to Amazon Aurora with no manual upload.', nodes: ['load', 'aurora'] },
 				{ title: 'Invoices, collections and late payments in one place', text: 'Each department assigns invoices, sets collection dates, tracks late payments and follows each partner from the same panel.', nodes: ['app', 'billing'] },
 				{ title: 'Dashboards to decide', text: 'Charts with collection history, overdue debt and which partners hold most of the debt.', nodes: ['app', 'dash'] },
-				{ title: 'Express campaigns', text: 'A module to upload the user lists assigned to each campaign, without a ticket to IT.', nodes: ['camp', 'app'] },
 			],
 			impact: [
 				{ value: 500, suffix: '+', label: 'people across departments use it' },

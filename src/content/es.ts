@@ -116,13 +116,12 @@ export const es: Content = {
 			kind: 'Aplicación full stack · en producción',
 			year: '2025',
 			summary:
-				'El panel donde más de 500 personas de distintas áreas siguen qué aliados pagan, qué deben y cuándo: deudas cargadas solas, facturas, moras y campañas.',
+				'Lo creamos para las áreas operacional y comercial: un solo panel para hacer el seguimiento de los aliados, qué pagan, qué deben y cuándo.',
 			problem:
 				'Saber qué aliados pagaban y cuáles no era prácticamente imposible: las deudas nuevas, las facturas y los cobros vivían en planillas y correos separados, sin historial confiable.',
 			built: [
 				'Carga automática de las deudas nuevas: el backoffice toma los archivos que genera el DAG de reportes automáticos y los impacta en Amazon Aurora, sin carga manual.',
 				'Asignación de facturas, fechas de cobro, control de moras y seguimiento de cada aliado, con dashboards y gráficos.',
-				'Un módulo de campañas express para subir las bases de usuarios asignados a cada campaña.',
 				'Interfaz en React y TypeScript con una API en Node.js; archivos en S3 consultados con Athena para el historial.',
 			],
 			result:
@@ -143,7 +142,6 @@ export const es: Content = {
 			highlights: [
 				{ value: '500+', label: 'personas de distintas áreas lo usan' },
 				{ value: '0', label: 'cargas manuales de deudas nuevas' },
-				{ value: 'Express', label: 'campañas con bases de usuarios asignados' },
 			],
 		},
 		{
@@ -246,7 +244,6 @@ export const es: Content = {
 				{ id: 'app', label: 'Backoffice', tool: 'React + Node.js', detail: 'El panel que usan más de 500 personas de distintas áreas.', col: 4, row: 0 },
 				{ id: 'billing', label: 'Cobros', tool: 'Facturas y moras', detail: 'Asignación de facturas, fechas de cobro, control de moras y seguimiento de cada aliado.', col: 5, row: 0 },
 				{ id: 'dash', label: 'Análisis', tool: 'Dashboards', detail: 'Dashboards y gráficos con el histórico de recobro, la deuda vencida y la concentración por aliado.', col: 5, row: 1 },
-				{ id: 'camp', label: 'Campañas', tool: 'Campañas express', detail: 'Se suben las bases de usuarios asignados a cada campaña directamente desde el panel.', col: 3, row: 1 },
 			],
 			edges: [
 				['dag', 's3'],
@@ -255,14 +252,12 @@ export const es: Content = {
 				['aurora', 'app'],
 				['app', 'billing'],
 				['app', 'dash'],
-				['camp', 'app'],
 			],
 			steps: [
 				{ title: 'Las deudas salen del DAG de reportes', text: 'El DAG de reportes automáticos genera cada mes los archivos con las deudas y los deja en S3.', nodes: ['dag', 's3'] },
 				{ title: 'Se cargan solas en Aurora', text: 'El backoffice está vinculado a esos archivos: detecta las deudas nuevas y las impacta en Amazon Aurora sin carga manual.', nodes: ['load', 'aurora'] },
 				{ title: 'Facturas, cobros y moras en un solo lugar', text: 'Cada área asigna facturas, fija fechas de cobro, controla moras y sigue a cada aliado desde el mismo panel.', nodes: ['app', 'billing'] },
 				{ title: 'Dashboards para decidir', text: 'Gráficos con el histórico de recobro, la deuda vencida y qué aliados concentran la deuda.', nodes: ['app', 'dash'] },
-				{ title: 'Campañas express', text: 'Un módulo para subir las bases de usuarios asignados a cada campaña, sin pedirle nada a sistemas.', nodes: ['camp', 'app'] },
 			],
 			impact: [
 				{ value: 500, suffix: '+', label: 'personas de distintas áreas lo usan' },
