@@ -5,6 +5,8 @@ import Experience from './Experience.astro';
 import Footer from './Footer.astro';
 import Header from './Header.astro';
 import Hero from './Hero.astro';
+import MusicPlayer from './MusicPlayer.astro';
+import Pipelines from './Pipelines.astro';
 import Work from './Work.astro';
 import Layout from '../layouts/Layout.astro';
 import type { Content } from '../content/types.ts';
@@ -21,8 +23,10 @@ const { t } = Astro.props;
 	<main id="main">
 		<Hero t={t} />
 		<Work t={t} />
+		<Pipelines t={t} />
 		<Experience t={t} />
 		<Contact t={t} />
 	</main>
 	<Footer t={t} />
+	<MusicPlayer t={t} />
 </Layout>

@@ -29,6 +29,18 @@ test.describe('content parity (EN / ES)', () => {
 		);
 	});
 
+	test('same pipelines, stages, connections and numbers', () => {
+		expect(es.pipelines.map((p) => p.id)).toEqual(en.pipelines.map((p) => p.id));
+		en.pipelines.forEach((pipeline, i) => {
+			const other = es.pipelines[i];
+			expect(other.caseId).toBe(pipeline.caseId);
+			expect(other.nodes.map((n) => [n.id, n.col, n.row])).toEqual(pipeline.nodes.map((n) => [n.id, n.col, n.row]));
+			expect(other.edges).toEqual(pipeline.edges);
+			expect(other.steps.map((s) => s.nodes)).toEqual(pipeline.steps.map((s) => s.nodes));
+			expect(other.impact.map((x) => x.value)).toEqual(pipeline.impact.map((x) => x.value));
+		});
+	});
+
 	test('no leftover placeholders or double spaces', () => {
 		for (const text of [JSON.stringify(en), JSON.stringify(es)]) {
 			expect(text).not.toMatch(/\bTODO\b|lorem ipsum|\bundefined\b/);

@@ -1,0 +1,503 @@
+---
+// "How it works": each pipeline in one screen. Problem and impact on top, the
+// animated diagram in the middle, and a stepper under it that walks through the
+// stages on its own (or on click) and lights up the boxes each step talks about.
+import PipelineDiagram from './PipelineDiagram.astro';
+import type { Content } from '../content/types.ts';
+
+interface Props {
+	t: Content;
+}
+
+const { t } = Astro.props;
+const P = t.ui.pipelines;
+---
+
+<section id="how" class="section how" aria-labelledby="how-title">
+	<div class="wrap wide">
+		<h2 id="how-title" class="section-title">
+			<span>{P.title}</span>
+			<span>{t.pipelines.length}</span>
+		</h2>
+		<p class="intro">{P.intro}</p>
+
+		{
+			t.pipelines.map((p) => {
+				return (
+					<article class="pipeline" id={p.id} aria-labelledby={`${p.id}-title`} data-pipeline>
+						<div class="head">
+							<div>
+								{p.status === 'in-progress' && <span class="badge">{t.ui.caseLabels.inProgress}</span>}
+								<h3 id={`${p.id}-title`}>{p.title}</h3>
+								<p class="problem">
+									<span class="label mono">{P.problem}</span>
+									{p.problem}
+								</p>
+							</div>
+							<div class="impact">
+								<h4 class="label mono">{P.impact}</h4>
+								{p.impact.length > 0 ? (
+									<ul role="list">
+										{p.impact.map((item) => (
+											<li>
+												<span class="value" data-count={item.value} data-prefix={item.prefix ?? ''} data-suffix={item.suffix ?? ''}>
+													{`${item.prefix ?? ''}${item.value}${item.suffix ?? ''}`}
+												</span>
+												<span class="impact-label">{item.label}</span>
+											</li>
+										))}
+									</ul>
+								) : (
+									<p class="muted">{P.impactPending}</p>
+								)}
+							</div>
+						</div>
+
+						<div class="screen stage">
+							<div class="scroller">
+								<PipelineDiagram pipeline={p} label={P.diagramLabel(p.title)} interactive />
+							</div>
+
+							<div class="stepper">
+								<ol class="step-tabs" role="list">
+									{p.steps.map((step, i) => (
+										<li>
+											<button
+												type="button"
+												class:list={['step-tab', 'mono', { 'is-active': i === 0 }]}
+												data-nodes={step.nodes.join(' ')}
+												aria-pressed={i === 0 ? 'true' : 'false'}
+											>
+												{String(i + 1).padStart(2, '0')}
+												<span class="visually-hidden">{step.title}</span>
+												<span class="progress" aria-hidden="true" />
+											</button>
+										</li>
+									))}
+								</ol>
+								<button type="button" class="pause mono" data-pause={P.pause} data-play={P.play} aria-pressed="false">
+									<span aria-hidden="true" class="pause-icon">❚❚</span>
+									<span class="pause-text">{P.pause}</span>
+								</button>
+								<div class="step-panels" aria-live="polite">
+									{p.steps.map((step, i) => (
+										<div class="step-panel" data-panel={i} hidden={i !== 0}>
+											<h5>{step.title}</h5>
+											<p>{step.text}</p>
+										</div>
+									))}
+									<p class="step-panel node-detail" hidden />
+								</div>
+							</div>
+						</div>
+					</article>
+				);
+			})
+		}
+	</div>
+</section>
+
+<script>
+	const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const STEP_MS = 5200;
+
+	for (const article of document.querySelectorAll<HTMLElement>('[data-pipeline]')) {
+		const svg = article.querySelector('svg')!;
+		const nodes = [...article.querySelectorAll<HTMLButtonElement>('.node')];
+		const lit = [...article.querySelectorAll<SVGElement>('[data-from]')];
+		const tabs = [...article.querySelectorAll<HTMLButtonElement>('.step-tab')];
+		const panels = [...article.querySelectorAll<HTMLElement>('[data-panel]')];
+		const detail = article.querySelector<HTMLElement>('.node-detail')!;
+		const pause = article.querySelector<HTMLButtonElement>('.pause')!;
+		let current = 0;
+		let timer = 0;
+		let visible = false;
+
+		const light = (ids: string[]) => {
+			const set = new Set(ids);
+			article.classList.toggle('has-focus', set.size > 0);
+			nodes.forEach((n) => n.classList.toggle('is-lit', set.has(n.dataset.node!)));
+			lit.forEach((e) => e.classList.toggle('is-lit', set.has(e.dataset.from!) || set.has(e.dataset.to!)));
+		};
+
+		const show = (i: number) => {
+			current = (i + tabs.length) % tabs.length;
+			tabs.forEach((tab, k) => {
+				tab.classList.toggle('is-active', k === current);
+				tab.setAttribute('aria-pressed', String(k === current));
+			});
+			panels.forEach((panel, k) => (panel.hidden = k !== current));
+			detail.hidden = true;
+			nodes.forEach((n) => n.setAttribute('aria-pressed', 'false'));
+			light(tabs[current].dataset.nodes!.split(' '));
+		};
+
+		const paused = () => article.classList.contains('is-paused');
+		const schedule = () => {
+			window.clearTimeout(timer);
+			article.classList.remove('is-ticking');
+			if (paused() || !visible || reduce) return;
+			void article.offsetWidth; // restart the progress bar animation
+			article.classList.add('is-ticking');
+			timer = window.setTimeout(() => {
+				show(current + 1);
+				schedule();
+			}, STEP_MS);
+		};
+
+		const setPaused = (value: boolean) => {
+			if (value) svg.pauseAnimations();
+			else svg.unpauseAnimations();
+			article.classList.toggle('is-paused', value);
+			pause.setAttribute('aria-pressed', String(value));
+			pause.querySelector('.pause-text')!.textContent = value ? pause.dataset.play! : pause.dataset.pause!;
+			pause.querySelector('.pause-icon')!.textContent = value ? '▶' : '❚❚';
+			schedule();
+		};
+
+		tabs.forEach((tab, i) =>
+			tab.addEventListener('click', () => {
+				show(i);
+				setPaused(true);
+			}),
+		);
+
+		nodes.forEach((node) => {
+			node.addEventListener('click', () => {
+				const on = node.getAttribute('aria-pressed') !== 'true';
+				setPaused(true);
+				if (on) {
+					nodes.forEach((n) => n.setAttribute('aria-pressed', String(n === node)));
+					panels.forEach((panel) => (panel.hidden = true));
+					detail.hidden = false;
+					detail.textContent = `${node.querySelector('.node-tool')!.textContent}: ${node.dataset.detail}`;
+					light([node.dataset.node!]);
+				} else {
+					show(current);
+				}
+			});
+		});
+
+		pause.addEventListener('click', () => setPaused(!paused()));
+
+		// Only advance while the pipeline is on screen.
+		new IntersectionObserver(
+			([entry]) => {
+				visible = entry.isIntersecting;
+				schedule();
+			},
+			{ threshold: 0.4 },
+		).observe(article);
+
+		show(0);
+		if (reduce) setPaused(true);
+
+		// Impact counters count up the first time they appear.
+		const counters = [...article.querySelectorAll<HTMLElement>('[data-count]')];
+		if (!reduce && counters.length) {
+			const run = (el: HTMLElement) => {
+				const target = Number(el.dataset.count);
+				const start = performance.now();
+				const tick = (now: number) => {
+					const k = Math.min(1, (now - start) / 1200);
+					const eased = 1 - Math.pow(1 - k, 3);
+					el.textContent = `${el.dataset.prefix}${Math.round(target * eased)}${el.dataset.suffix}`;
+					if (k < 1) requestAnimationFrame(tick);
+				};
+				requestAnimationFrame(tick);
+			};
+			const counterObserver = new IntersectionObserver((entries) => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					counterObserver.unobserve(entry.target);
+					run(entry.target as HTMLElement);
+				}
+			});
+			counters.forEach((c) => counterObserver.observe(c));
+		}
+	}
+</script>
+
+<style>
+	.intro {
+		max-width: var(--measure);
+		font-size: 1.125rem;
+		color: var(--muted);
+	}
+
+	.pipeline {
+		margin-top: clamp(2.5rem, 6vw, 3.5rem);
+	}
+
+	.pipeline + .pipeline {
+		padding-top: clamp(2.5rem, 6vw, 3.5rem);
+		border-top: 1px solid var(--line);
+	}
+
+	.head {
+		display: grid;
+		gap: 1.25rem 3rem;
+		align-items: end;
+	}
+
+	@media (min-width: 56rem) {
+		.head {
+			grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+		}
+	}
+
+	.badge {
+		display: inline-block;
+		padding: 0.05rem 0.5rem;
+		border: 1px solid currentColor;
+		border-radius: 999px;
+		color: var(--accent);
+		font-size: 0.6875rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+
+	h3 {
+		margin-top: 0.4rem;
+		font-size: clamp(1.5rem, 3.4vw, 2rem);
+		letter-spacing: -0.02em;
+	}
+
+	.label {
+		display: block;
+		font-size: 0.75rem;
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+
+	.problem {
+		max-width: var(--measure);
+		margin-top: 0.9rem;
+		padding-left: 1rem;
+		border-left: 2px solid var(--accent);
+		color: var(--muted);
+	}
+
+	.problem .label {
+		margin-bottom: 0.25rem;
+	}
+
+	.impact ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 2rem;
+		margin-top: 0.5rem;
+		padding: 0;
+		list-style: none;
+	}
+
+	.impact li {
+		display: flex;
+		flex-direction: column;
+		max-width: 14rem;
+	}
+
+	.value {
+		font-size: clamp(2rem, 5vw, 2.75rem);
+		font-weight: 600;
+		letter-spacing: -0.03em;
+		line-height: 1.05;
+		color: var(--accent);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.impact-label {
+		color: var(--muted);
+		font-size: 0.875rem;
+		line-height: 1.35;
+	}
+
+	.impact p {
+		margin-top: 0.5rem;
+	}
+
+	/* The screen is always dark, in both themes. */
+	.screen {
+		margin-top: 1.5rem;
+		border: 1px solid var(--line);
+		border-radius: 16px;
+		overflow: hidden;
+		color: #eee9f6;
+		background:
+			radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.07) 1px, transparent 1.4px) 0 0 / 18px 18px,
+			radial-gradient(ellipse at 50% 0%, rgb(107 47 214 / 0.35), transparent 70%),
+			#0e0a14;
+	}
+
+	.scroller {
+		overflow-x: auto;
+		padding: clamp(0.75rem, 2vw, 1.25rem);
+	}
+
+	.stepper {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0.75rem 1rem;
+		align-items: center;
+		padding: 0.9rem clamp(0.75rem, 2vw, 1.25rem) 1.1rem;
+		border-top: 1px solid rgb(255 255 255 / 0.1);
+	}
+
+	.step-tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		padding: 0;
+		list-style: none;
+	}
+
+	.step-tab {
+		position: relative;
+		overflow: hidden;
+		min-width: 2.75rem;
+		height: 2rem;
+		padding: 0 0.6rem;
+		border: 1px solid rgb(255 255 255 / 0.16);
+		border-radius: 999px;
+		background: transparent;
+		color: #a99fbb;
+		font-size: 0.75rem;
+		cursor: pointer;
+		transition:
+			background 0.3s ease,
+			color 0.3s ease,
+			border-color 0.3s ease;
+	}
+
+	.step-tab.is-active {
+		border-color: #b99cff;
+		background: rgb(185 156 255 / 0.16);
+		color: #eee9f6;
+	}
+
+	.step-tab:focus-visible,
+	.pause:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 3px;
+	}
+
+	/* Thin bar that fills while a step is on screen, before moving on. */
+	.progress {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		height: 2px;
+		width: 100%;
+		background: #f0abfc;
+		transform: scaleX(0);
+		transform-origin: left;
+	}
+
+	.is-ticking .step-tab.is-active .progress {
+		animation: fill 5.2s linear forwards;
+	}
+
+	@keyframes fill {
+		to {
+			transform: scaleX(1);
+		}
+	}
+
+	.pause {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		padding: 0.3rem 0.7rem;
+		border: 1px solid rgb(255 255 255 / 0.16);
+		border-radius: 999px;
+		background: transparent;
+		color: #eee9f6;
+		font-size: 0.75rem;
+		cursor: pointer;
+	}
+
+	.pause-icon {
+		font-size: 0.625rem;
+	}
+
+	.step-panels {
+		grid-column: 1 / -1;
+		display: grid;
+		min-height: 5.25rem;
+	}
+
+	.step-panel {
+		grid-area: 1 / 1;
+		max-width: 46rem;
+		animation: panel-in 0.35s var(--ease-out) both;
+	}
+
+	.step-panel[hidden] {
+		display: none;
+	}
+
+	@keyframes panel-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+	}
+
+	h5 {
+		margin: 0;
+		font-size: 1.1rem;
+		font-weight: 600;
+		line-height: 1.3;
+	}
+
+	.step-panel p,
+	.node-detail {
+		margin-top: 0.3rem;
+		color: #a99fbb;
+	}
+
+	@media (max-width: 30rem) {
+		.pause-text {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.step-tab,
+		.step-panel {
+			transition: none;
+			animation: none;
+		}
+
+		.is-ticking .step-tab.is-active .progress {
+			animation: none;
+		}
+	}
+
+	/* Phones: fade the right edge so it reads as "scroll for more"; the fade
+	   goes away once the scroller reaches its end (where supported). */
+	@media (max-width: 40rem) {
+		@supports (animation-timeline: scroll()) {
+			.scroller {
+				mask-image: linear-gradient(to right, #000 calc(100% - var(--fade, 3rem)), transparent);
+				animation: edge-fade linear both;
+				animation-timeline: scroll(self inline);
+			}
+
+			@keyframes edge-fade {
+				90% {
+					--fade: 3rem;
+				}
+				to {
+					--fade: 0rem;
+				}
+			}
+		}
+	}
+</style>

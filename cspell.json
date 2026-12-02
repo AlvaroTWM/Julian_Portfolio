@@ -15,16 +15,16 @@
 	"words": [
 		"alvaro",
 		"arambulo",
-		"Ar\u00e1mbulo",
+		"Arámbulo",
 		"automations",
 		"backoffice",
 		"Dagster",
-		"fidelizaci\u00f3n",
+		"fidelización",
 		"fontsource",
 		"github",
 		"goodfellas",
 		"hrefs",
-		"Ita\u00fa",
+		"Itaú",
 		"ITTI",
 		"julian",
 		"linkedin",
@@ -36,14 +36,33 @@
 		"talentlink",
 		"talentlinkpy",
 		"Vierci",
-		"wcag"
+		"wcag",
+		"castwell",
+		"dagster",
+		"grayscale",
+		"malobank",
+		"nums",
+		"polaroid",
+		"scroller",
+		"spotify",
+		"travelling",
+		"Vlxn",
+		"hyperautomation",
+		"Hyperautomator"
 	],
 	"overrides": [
 		{
 			"filename": "src/content/es.ts",
 			"words": [
-				"cre\u00e9s",
-				"escribime"
+				"creés",
+				"escribime",
+				"Recorré",
+				"reintenta",
+				"tenés",
+				"testear",
+				"recobros",
+				"hiperautomatización",
+				"Hiperautomatizador"
 			]
 		}
 	]
