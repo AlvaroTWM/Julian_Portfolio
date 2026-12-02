@@ -294,7 +294,7 @@ export const es: Content = {
 		},
 	],
 	card: {
-		caption: 'PLAYER 1 · Julian',
+		caption: 'Julian',
 		alt: 'Julian Arámbulo',
 		flip: 'Dar vuelta la foto para ver mi ficha de personaje',
 		title: 'Ficha de personaje',

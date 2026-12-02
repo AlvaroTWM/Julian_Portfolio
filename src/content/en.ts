@@ -293,7 +293,7 @@ export const en: Content = {
 		},
 	],
 	card: {
-		caption: 'PLAYER 1 · Julian',
+		caption: 'Julian',
 		alt: 'Julian Arámbulo',
 		flip: 'Flip the photo to see my character card',
 		title: 'Character card',
