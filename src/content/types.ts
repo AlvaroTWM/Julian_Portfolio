@@ -6,6 +6,39 @@ export type Lang = 'en' | 'es';
 export type FlowStage = { label: string; items: string[] };
 export type Link = { label: string; href: string };
 
+export type PipelineNode = {
+	id: string;
+	label: string;
+	tool: string;
+	detail: string;
+	/** Grid position in the diagram. Same in every language. */
+	col: number;
+	row: number;
+};
+
+export type Pipeline = {
+	id: string;
+	/** Project this pipeline belongs to (a case study id). */
+	caseId: string;
+	title: string;
+	problem: string;
+	nodes: PipelineNode[];
+	edges: [string, string][];
+	steps: { title: string; text: string; nodes: string[] }[];
+	impact: { value: number; prefix?: string; suffix?: string; label: string }[];
+	status?: 'live' | 'in-progress';
+};
+
+export type OtherProject = {
+	id: string;
+	title: string;
+	kind: string;
+	year: string;
+	description: string;
+	stack: string[];
+	links: Link[];
+};
+
 export type CaseStudy = {
 	id: string;
 	title: string;
@@ -51,6 +84,30 @@ export type Content = {
 			inProgress: string;
 			diagramLabel: (title: string) => string;
 		};
+		showcase: {
+			hint: string;
+			open: (title: string) => string;
+			close: string;
+			summary: string;
+			tech: string;
+			readCase: string;
+			howItWorks: string;
+			stackPending: string;
+			groups: Record<'frontend' | 'backend' | 'data' | 'infra' | 'other', string>;
+		};
+		pipelines: {
+			title: string;
+			intro: string;
+			problem: string;
+			how: string;
+			impact: string;
+			impactPending: string;
+			pause: string;
+			play: string;
+			diagramLabel: (title: string) => string;
+			nodeHint: string;
+		};
+		music: { open: string; close: string; title: string; note: string };
 		languagesLabel: string;
 		nowLabel: string;
 		downloadCv: string;
@@ -69,7 +126,22 @@ export type Content = {
 	};
 	cvs: Link[];
 	caseStudies: CaseStudy[];
-	otherProjects: { title: string; description: string; stack: string[]; links: Link[] }[];
+	otherProjects: OtherProject[];
+	pipelines: Pipeline[];
+	card: {
+		caption: string;
+		alt: string;
+		flip: string;
+		title: string;
+		classLabel: string;
+		classValue: string;
+		skillsLabel: string;
+		skills: { name: string; level: number }[];
+		languagesLabel: string;
+		languages: string;
+		specialLabel: string;
+		special: string;
+	};
 	jobs: { role: string; org: string; period: string; points: string[] }[];
 	education: { title: string; org: string; period: string }[];
 	stack: { group: string; items: string[] }[];

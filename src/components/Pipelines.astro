@@ -1,0 +1,589 @@
+---
+// "How it works": each data pipeline told in three parts (problem, how, impact).
+// The diagram is generated from the content data: SVG for the connections and the
+// travelling data dots, HTML buttons for the stages. Scrolling through the steps
+// lights up the stages each step talks about.
+import type { Content, Pipeline } from '../content/types.ts';
+
+interface Props {
+	t: Content;
+}
+
+const { t } = Astro.props;
+const P = t.ui.pipelines;
+
+const COL = 200;
+const ROW = 120;
+const NW = 160;
+const NH = 64;
+const PAD_X = 20;
+const PAD_Y = (ROW - NH) / 2;
+
+const layout = (p: Pipeline) => {
+	const cols = Math.max(...p.nodes.map((n) => n.col)) + 1;
+	const rows = Math.max(...p.nodes.map((n) => n.row)) + 1;
+	const W = cols * COL;
+	const H = rows * ROW;
+	const pos = Object.fromEntries(p.nodes.map((n) => [n.id, { x: n.col * COL + PAD_X, y: n.row * ROW + PAD_Y, row: n.row }]));
+	const edges = p.edges.map(([from, to], i) => {
+		const a = pos[from];
+		const b = pos[to];
+		let d: string;
+		if (a.row === b.row) {
+			const [x1, y1, x2, y2] = [a.x + NW, a.y + NH / 2, b.x, b.y + NH / 2];
+			const mx = (x1 + x2) / 2;
+			d = `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`;
+		} else if (b.row < a.row) {
+			// Target above: leave from the side facing it, arrive at its bottom.
+			const right = b.x >= a.x;
+			const [x1, y1] = [right ? a.x + NW : a.x, a.y + NH / 2];
+			const [x2, y2] = [b.x + NW / 2, b.y + NH];
+			d = `M${x1} ${y1} C${x2} ${y1} ${x2} ${y1} ${x2} ${y2}`;
+		} else {
+			const [x1, y1, x2, y2] = [a.x + NW, a.y + NH / 2, b.x, b.y + NH / 2];
+			const mx = (x1 + x2) / 2;
+			d = `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`;
+		}
+		return { id: `${p.id}-e${i}`, from, to, d };
+	});
+	return { W, H, cols, pos, edges };
+};
+
+const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
+---
+
+<section id="how" class="section how" aria-labelledby="how-title">
+	<div class="wrap wide">
+		<h2 id="how-title" class="section-title">
+			<span>{P.title}</span>
+			<span>{t.pipelines.length}</span>
+		</h2>
+		<p class="intro">{P.intro}</p>
+
+		{
+			t.pipelines.map((p) => {
+				const { W, H, cols, pos, edges } = layout(p);
+				return (
+					<article class="pipeline" id={p.id} aria-labelledby={`${p.id}-title`} data-pipeline>
+						<p class="kind mono">
+							{p.status === 'in-progress' && <span class="badge">{t.ui.caseLabels.inProgress}</span>}
+						</p>
+						<h3 id={`${p.id}-title`}>{p.title}</h3>
+
+						<div class="problem">
+							<h4 class="label mono">{P.problem}</h4>
+							<p>{p.problem}</p>
+						</div>
+
+						<h4 class="label mono how-label">{P.how}</h4>
+						<div class="how-grid">
+							<div class="diagram-col">
+								<div class="screen stage">
+									<div class="scroller">
+										<div
+											class="diagram"
+											role="group"
+											aria-label={P.diagramLabel(p.title)}
+											style={`aspect-ratio: ${W} / ${H}; min-width: ${cols * 128}px`}
+										>
+											<svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
+												{edges.map((e) => (
+													<path id={e.id} class="edge" d={e.d} data-from={e.from} data-to={e.to} />
+												))}
+												{edges.map((e, i) =>
+													[0, 1].map((k) => (
+														<circle class="dot" r="4" data-from={e.from} data-to={e.to}>
+															<animateMotion dur="2.4s" repeatCount="indefinite" begin={`-${(k * 1.2 + i * 0.35).toFixed(2)}s`}>
+																<mpath href={`#${e.id}`} />
+															</animateMotion>
+														</circle>
+													)),
+												)}
+											</svg>
+											{p.nodes.map((n) => (
+												<button
+													type="button"
+													class="node"
+													data-node={n.id}
+													data-detail={n.detail}
+													aria-pressed="false"
+													style={`left: ${pct(pos[n.id].x, W)}; top: ${pct(pos[n.id].y, H)}; width: ${pct(NW, W)}; height: ${pct(NH, H)}`}
+												>
+													<span class="node-label mono">{n.label}</span>
+													<span class="node-tool">{n.tool}</span>
+												</button>
+											))}
+										</div>
+									</div>
+									<div class="screen-foot">
+										<p class="node-detail" aria-live="polite" data-hint={P.nodeHint}>
+											{P.nodeHint}
+										</p>
+										<button type="button" class="pause mono" data-pause={P.pause} data-play={P.play} aria-pressed="false">
+											<span aria-hidden="true" class="pause-icon">❚❚</span>
+											<span class="pause-text">{P.pause}</span>
+										</button>
+									</div>
+								</div>
+							</div>
+
+							<ol class="steps">
+								{p.steps.map((step, i) => (
+									<li class="step" data-nodes={step.nodes.join(' ')}>
+										<span class="num mono" aria-hidden="true">
+											{String(i + 1).padStart(2, '0')}
+										</span>
+										<h5>{step.title}</h5>
+										<p>{step.text}</p>
+									</li>
+								))}
+							</ol>
+						</div>
+
+						<div class="impact">
+							<h4 class="label mono">{P.impact}</h4>
+							{p.impact.length > 0 ? (
+								<ul role="list">
+									{p.impact.map((item) => (
+										<li>
+											<span class="value" data-count={item.value} data-prefix={item.prefix ?? ''} data-suffix={item.suffix ?? ''}>
+												{item.prefix}
+												{item.value}
+												{item.suffix}
+											</span>
+											<span class="impact-label">{item.label}</span>
+										</li>
+									))}
+								</ul>
+							) : (
+								<p class="muted">{P.impactPending}</p>
+							)}
+						</div>
+					</article>
+				);
+			})
+		}
+	</div>
+</section>
+
+<script>
+	const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	for (const article of document.querySelectorAll<HTMLElement>('[data-pipeline]')) {
+		const svg = article.querySelector('svg')!;
+		const nodes = [...article.querySelectorAll<HTMLButtonElement>('.node')];
+		const edgesAndDots = [...article.querySelectorAll<SVGElement>('[data-from]')];
+		const steps = [...article.querySelectorAll<HTMLElement>('.step')];
+		const detail = article.querySelector<HTMLElement>('.node-detail')!;
+		const pause = article.querySelector<HTMLButtonElement>('.pause')!;
+
+		const light = (ids: string[]) => {
+			const set = new Set(ids);
+			article.classList.toggle('has-focus', set.size > 0);
+			nodes.forEach((n) => n.classList.toggle('is-lit', set.has(n.dataset.node!)));
+			edgesAndDots.forEach((e) => e.classList.toggle('is-lit', set.has(e.dataset.from!) || set.has(e.dataset.to!)));
+		};
+
+		// Scroll-driven steps: the step crossing the middle of the screen is the active one.
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					const step = entry.target as HTMLElement;
+					steps.forEach((s) => s.classList.toggle('is-active', s === step));
+					light(step.dataset.nodes!.split(' '));
+				}
+			},
+			{ rootMargin: '-45% 0px -45% 0px' },
+		);
+		steps.forEach((s) => observer.observe(s));
+
+		nodes.forEach((node) => {
+			node.addEventListener('click', () => {
+				const on = node.getAttribute('aria-pressed') !== 'true';
+				nodes.forEach((n) => n.setAttribute('aria-pressed', String(n === node && on)));
+				detail.textContent = on ? `${node.querySelector('.node-tool')!.textContent}: ${node.dataset.detail}` : detail.dataset.hint!;
+				if (on) light([node.dataset.node!]);
+			});
+		});
+
+		const setPaused = (paused: boolean) => {
+			if (paused) svg.pauseAnimations();
+			else svg.unpauseAnimations();
+			article.classList.toggle('is-paused', paused);
+			pause.setAttribute('aria-pressed', String(paused));
+			pause.querySelector('.pause-text')!.textContent = paused ? pause.dataset.play! : pause.dataset.pause!;
+			pause.querySelector('.pause-icon')!.textContent = paused ? '▶' : '❚❚';
+		};
+		pause.addEventListener('click', () => setPaused(!article.classList.contains('is-paused')));
+		if (reduce) setPaused(true);
+
+		// Impact counters count up the first time they appear.
+		const counters = [...article.querySelectorAll<HTMLElement>('[data-count]')];
+		if (!reduce && counters.length) {
+			const run = (el: HTMLElement) => {
+				const target = Number(el.dataset.count);
+				const start = performance.now();
+				const tick = (now: number) => {
+					const k = Math.min(1, (now - start) / 1200);
+					const eased = 1 - Math.pow(1 - k, 3);
+					el.textContent = `${el.dataset.prefix}${Math.round(target * eased)}${el.dataset.suffix}`;
+					if (k < 1) requestAnimationFrame(tick);
+				};
+				requestAnimationFrame(tick);
+			};
+			const counterObserver = new IntersectionObserver((entries) => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					counterObserver.unobserve(entry.target);
+					run(entry.target as HTMLElement);
+				}
+			});
+			counters.forEach((c) => counterObserver.observe(c));
+		}
+	}
+</script>
+
+<style>
+	.intro {
+		max-width: var(--measure);
+		font-size: 1.125rem;
+		color: var(--muted);
+	}
+
+	.pipeline {
+		margin-top: clamp(3rem, 8vw, 4.5rem);
+		padding-top: clamp(2rem, 5vw, 3rem);
+		border-top: 1px solid var(--line);
+	}
+
+	.pipeline:first-of-type {
+		border-top: 0;
+		padding-top: 0;
+	}
+
+	.kind:empty {
+		display: none;
+	}
+
+	.badge {
+		display: inline-block;
+		padding: 0.05rem 0.5rem;
+		border: 1px solid currentColor;
+		border-radius: 999px;
+		color: var(--accent);
+		font-size: 0.6875rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+
+	h3 {
+		margin-top: 0.4rem;
+		font-size: clamp(1.5rem, 3.4vw, 2rem);
+		letter-spacing: -0.02em;
+	}
+
+	.label {
+		font-size: 0.75rem;
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+
+	.problem {
+		max-width: var(--measure);
+		margin-top: 1.25rem;
+		padding: 1rem 1.25rem;
+		border-left: 2px solid var(--accent);
+		background: var(--surface);
+	}
+
+	.problem p {
+		margin-top: 0.35rem;
+	}
+
+	.how-label {
+		margin-top: 2.25rem;
+	}
+
+	.how-grid {
+		display: grid;
+		gap: 1.5rem;
+		margin-top: 1rem;
+	}
+
+	.how-grid > * {
+		min-width: 0;
+	}
+
+	@media (min-width: 60rem) {
+		.how-grid {
+			grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+			gap: 2.5rem;
+		}
+
+		.diagram-col {
+			position: sticky;
+			top: 5rem;
+			align-self: start;
+		}
+	}
+
+	@media (max-width: 59.99rem) {
+		.diagram-col {
+			position: sticky;
+			top: 0;
+			z-index: 2;
+			padding-top: 0.5rem;
+			background: var(--bg);
+		}
+	}
+
+	.screen {
+		border: 1px solid var(--line);
+		border-radius: 16px;
+		overflow: hidden;
+		background:
+			radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.07) 1px, transparent 1.4px) 0 0 / 18px 18px,
+			radial-gradient(ellipse at 50% 0%, rgb(107 47 214 / 0.35), transparent 70%),
+			#0e0a14;
+	}
+
+	.scroller {
+		overflow-x: auto;
+		padding: clamp(0.75rem, 2vw, 1.25rem);
+	}
+
+	.diagram {
+		position: relative;
+		width: 100%;
+		container-type: inline-size;
+	}
+
+	svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.edge {
+		fill: none;
+		stroke: rgb(185 156 255 / 0.35);
+		stroke-width: 2;
+		stroke-dasharray: 5 6;
+		transition: stroke 0.3s ease;
+	}
+
+	.dot {
+		fill: var(--accent);
+		filter: drop-shadow(0 0 4px var(--accent));
+		transition: opacity 0.3s ease;
+	}
+
+	.has-focus .edge:not(.is-lit) {
+		stroke: rgb(185 156 255 / 0.12);
+	}
+
+	.has-focus .dot:not(.is-lit) {
+		opacity: 0.15;
+	}
+
+	.edge.is-lit {
+		stroke: var(--accent);
+	}
+
+	.dot.is-lit {
+		fill: var(--accent-hi);
+	}
+
+	.node {
+		position: absolute;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: 0.1rem;
+		padding: 0 4cqw 0 1.6cqw;
+		border: 1px solid rgb(185 156 255 / 0.35);
+		border-radius: 10px;
+		background: #18121f;
+		color: var(--text);
+		text-align: left;
+		font: inherit;
+		cursor: pointer;
+		transition:
+			border-color 0.3s ease,
+			box-shadow 0.3s ease,
+			opacity 0.3s ease,
+			transform 0.3s var(--ease-out);
+	}
+
+	.node-label {
+		font-size: clamp(0.5625rem, 1.25cqw, 0.75rem);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.node-tool {
+		font-size: clamp(0.6875rem, 1.75cqw, 1rem);
+		font-weight: 500;
+		line-height: 1.15;
+	}
+
+	.has-focus .node:not(.is-lit) {
+		opacity: 0.45;
+	}
+
+	.node.is-lit,
+	.node[aria-pressed='true'] {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 1px var(--accent), 0 0 24px -4px var(--accent);
+		transform: translateY(-2px);
+	}
+
+	.node:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 3px;
+	}
+
+	.screen-foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.75rem clamp(0.75rem, 2vw, 1.25rem);
+		border-top: 1px solid var(--line);
+	}
+
+	.node-detail {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.pause {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		padding: 0.3rem 0.7rem;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--text);
+		font-size: 0.75rem;
+		cursor: pointer;
+	}
+
+	.pause-icon {
+		font-size: 0.625rem;
+	}
+
+	.steps {
+		padding: 0;
+		list-style: none;
+	}
+
+	.step {
+		position: relative;
+		min-height: 38vh;
+		padding: 1rem 0 1rem 3rem;
+		color: var(--muted);
+		transition: color 0.35s ease;
+	}
+
+	.step:last-child {
+		min-height: 0;
+	}
+
+	.step.is-active {
+		color: var(--text);
+	}
+
+	.num {
+		position: absolute;
+		left: 0;
+		top: 1.15rem;
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border: 1px solid var(--line);
+		border-radius: 50%;
+		font-size: 0.75rem;
+		color: var(--muted);
+		transition:
+			background 0.3s ease,
+			color 0.3s ease,
+			border-color 0.3s ease;
+	}
+
+	.step.is-active .num {
+		border-color: var(--accent);
+		background: var(--accent);
+		color: var(--on-accent);
+	}
+
+	h5 {
+		margin-top: 0.2rem;
+		font-size: 1.15rem;
+		font-weight: 600;
+		line-height: 1.3;
+	}
+
+	.step p {
+		margin-top: 0.4rem;
+		color: var(--muted);
+	}
+
+	.impact {
+		margin-top: 1.5rem;
+	}
+
+	.impact ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem 3rem;
+		margin-top: 0.9rem;
+		padding: 0;
+		list-style: none;
+	}
+
+	.impact li {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.value {
+		font-size: clamp(2.25rem, 6vw, 3.25rem);
+		font-weight: 600;
+		letter-spacing: -0.03em;
+		line-height: 1.05;
+		color: var(--accent);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.impact-label {
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.impact p {
+		margin-top: 0.5rem;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.dot {
+			display: none;
+		}
+
+		.node,
+		.step,
+		.num,
+		.edge {
+			transition: none;
+		}
+	}
+</style>

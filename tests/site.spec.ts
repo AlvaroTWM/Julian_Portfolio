@@ -92,26 +92,40 @@ for (const p of pages) {
 			);
 		});
 
-		test('images load and have alt text', async ({ page }) => {
+		test('images load and have alt text (or are marked decorative)', async ({ page }) => {
 			await openWithoutIntro(page, p.path);
-			const images = page.locator('main img');
+			const images = page.locator('main img:not(dialog img)');
 			const count = await images.count();
 			expect(count).toBeGreaterThan(0);
 			for (let i = 0; i < count; i++) {
 				const img = images.nth(i);
 				await img.scrollIntoViewIfNeeded();
-				await expect(img).toHaveAttribute('alt', /.{10,}/);
+				const alt = await img.getAttribute('alt');
+				expect(alt, 'alt attribute').not.toBeNull();
+				if (alt) expect(alt.length).toBeGreaterThan(9);
 				await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
 			}
 		});
 
-		test('shows every section and the four case studies', async ({ page }) => {
+		test('shows every section, the project tiles and the pipelines', async ({ page }) => {
 			await openWithoutIntro(page, p.path);
-			for (const id of ['work', 'experience', 'stack', 'about', 'contact']) {
+			for (const id of ['work', 'how', 'experience', 'stack', 'about', 'contact']) {
 				await expect(page.locator(`section#${id}`)).toBeVisible();
 			}
-			await expect(page.locator('article.case')).toHaveCount(4);
-			await expect(page.locator('.flow')).toHaveCount(4);
+			await expect(page.locator('.tile')).toHaveCount(7);
+			await expect(page.locator('dialog.panel')).toHaveCount(7);
+			await expect(page.locator('article.pipeline')).toHaveCount(2);
+		});
+
+		test('a project tile opens its summary and Escape closes it', async ({ page }) => {
+			await openWithoutIntro(page, p.path);
+			const tile = page.locator('.tile').first();
+			await tile.click();
+			const dialog = page.locator('dialog.panel[open]');
+			await expect(dialog).toHaveCount(1);
+			await expect(dialog.locator('.cell')).toHaveCount(3);
+			await page.keyboard.press('Escape');
+			await expect(page.locator('dialog.panel[open]')).toHaveCount(0);
 		});
 
 		test('language switch goes to the other version', async ({ page }) => {

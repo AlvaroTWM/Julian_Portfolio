@@ -1,4 +1,5 @@
 ---
+import Polaroid from './Polaroid.astro';
 import { site } from '../content/site.ts';
 import type { Content } from '../content/types.ts';
 
@@ -10,7 +11,8 @@ const { t } = Astro.props;
 const { hero } = t;
 ---
 
-<section class="hero wrap" aria-labelledby="hero-name">
+<section class="hero wrap wide" aria-labelledby="hero-name">
+<div class="hero-text">
 	<h1 id="hero-name">
 		{site.name}
 		<span class="role">{hero.role}</span>
@@ -37,11 +39,34 @@ const { hero } = t;
 		<li><a class="arrow-link" href={site.linkedinUrl} rel="me">LinkedIn</a></li>
 		<li><a class="arrow-link" href={`mailto:${site.email}`}>{t.ui.email}</a></li>
 	</ul>
+</div>
+	<Polaroid t={t} />
 </section>
 
 <style>
 	.hero {
+		display: grid;
+		gap: 3rem;
 		padding-top: clamp(3rem, 10vw, 6rem);
+	}
+
+	.hero-text {
+		max-width: var(--measure);
+	}
+
+	@media (min-width: 56rem) {
+		.hero {
+			grid-template-columns: minmax(0, 1fr) 20rem;
+			align-items: start;
+			gap: clamp(3rem, 6vw, 5rem);
+		}
+	}
+
+	@media (max-width: 55.99rem) {
+		.hero :global(.polaroid-scene) {
+			order: -1;
+			width: min(62%, 15rem);
+		}
 	}
 
 	h1 {
