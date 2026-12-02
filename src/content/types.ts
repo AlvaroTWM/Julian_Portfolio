@@ -54,6 +54,8 @@ export type CaseStudy = {
 	note?: string;
 	image?: { src: string; alt: string; width: number; height: number };
 	status?: 'live' | 'in-progress';
+	/** Big numbers for the featured card. */
+	highlights?: { value: string; label: string }[];
 };
 
 export type Content = {
@@ -93,6 +95,11 @@ export type Content = {
 			readCase: string;
 			howItWorks: string;
 			stackPending: string;
+			featured: string;
+			openFeatured: string;
+			screenTab: string;
+			flowTab: string;
+			viewLabel: string;
 			groups: Record<'frontend' | 'backend' | 'data' | 'infra' | 'other', string>;
 		};
 		pipelines: {

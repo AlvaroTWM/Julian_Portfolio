@@ -1,0 +1,164 @@
+---
+// The pipeline drawing: SVG connections with travelling data dots, and one box per
+// stage. Interactive (buttons) in "How it works", static inside the project panels.
+import type { Pipeline } from '../content/types.ts';
+import { layout, pct, NW, NH } from '../lib/pipelineLayout.ts';
+
+interface Props {
+	pipeline: Pipeline;
+	label: string;
+	interactive?: boolean;
+	/** Makes path ids unique when the same pipeline is drawn twice on the page. */
+	prefix?: string;
+	/** Narrowest a column may get before the diagram scrolls sideways. */
+	minCol?: number;
+}
+
+const { pipeline: p, label, interactive = false, prefix = p.id, minCol = 120 } = Astro.props;
+const { W, H, cols, pos, edges } = layout(p, prefix);
+const Node = interactive ? 'button' : 'span';
+---
+
+<div class="diagram" role="group" aria-label={label} style={`aspect-ratio: ${W} / ${H}; min-width: ${cols * minCol}px`}>
+	<svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
+		{edges.map((e) => <path id={e.id} class="edge" d={e.d} data-from={e.from} data-to={e.to} />)}
+		{
+			edges.map((e, i) =>
+				[0, 1].map((k) => (
+					<circle class="dot" r="4" data-from={e.from} data-to={e.to}>
+						<animateMotion dur="2.4s" repeatCount="indefinite" begin={`-${(k * 1.2 + i * 0.35).toFixed(2)}s`}>
+							<mpath href={`#${e.id}`} />
+						</animateMotion>
+					</circle>
+				)),
+			)
+		}
+	</svg>
+	{
+		p.nodes.map((n) => (
+			<Node
+				type={interactive ? 'button' : undefined}
+				class="node"
+				data-node={n.id}
+				data-detail={interactive ? n.detail : undefined}
+				aria-pressed={interactive ? 'false' : undefined}
+				style={`left: ${pct(pos[n.id].x, W)}; top: ${pct(pos[n.id].y, H)}; width: ${pct(NW, W)}; height: ${pct(NH, H)}`}
+			>
+				<span class="node-label mono">{n.label}</span>
+				<span class="node-tool">{n.tool}</span>
+			</Node>
+		))
+	}
+</div>
+
+<style>
+	.diagram {
+		position: relative;
+		width: 100%;
+		container-type: inline-size;
+	}
+
+	svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.edge {
+		fill: none;
+		stroke: rgb(185 156 255 / 0.35);
+		stroke-width: 2;
+		stroke-dasharray: 5 6;
+		transition: stroke 0.3s ease;
+	}
+
+	.dot {
+		fill: #b99cff;
+		filter: drop-shadow(0 0 4px #b99cff);
+		transition: opacity 0.3s ease;
+	}
+
+	:global(.has-focus) .edge:not(.is-lit) {
+		stroke: rgb(185 156 255 / 0.12);
+	}
+
+	:global(.has-focus) .dot:not(.is-lit) {
+		opacity: 0.15;
+	}
+
+	.edge.is-lit {
+		stroke: #b99cff;
+	}
+
+	.dot.is-lit {
+		fill: #f0abfc;
+	}
+
+	.node {
+		position: absolute;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: 0.1rem;
+		padding: 0 3cqw 0 1.6cqw;
+		border: 1px solid rgb(185 156 255 / 0.35);
+		border-radius: 10px;
+		background: #18121f;
+		color: #eee9f6;
+		text-align: left;
+		font: inherit;
+		transition:
+			border-color 0.3s ease,
+			box-shadow 0.3s ease,
+			opacity 0.3s ease,
+			transform 0.3s var(--ease-out);
+	}
+
+	button.node {
+		cursor: pointer;
+	}
+
+	.node-label {
+		font-size: clamp(0.5625rem, 1.25cqw, 0.75rem);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: #a99fbb;
+	}
+
+	.node-tool {
+		font-size: clamp(0.6875rem, 1.75cqw, 1rem);
+		font-weight: 500;
+		line-height: 1.15;
+	}
+
+	:global(.has-focus) .node:not(.is-lit) {
+		opacity: 0.45;
+	}
+
+	.node.is-lit,
+	.node[aria-pressed='true'] {
+		border-color: #b99cff;
+		box-shadow:
+			0 0 0 1px #b99cff,
+			0 0 24px -4px #b99cff;
+		transform: translateY(-2px);
+	}
+
+	.node:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 3px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.dot {
+			display: none;
+		}
+
+		.node,
+		.edge {
+			transition: none;
+		}
+	}
+</style>

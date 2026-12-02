@@ -1,9 +1,11 @@
 ---
-// Projects as a console-style home menu: a row of square tiles, the selected one grows
-// and tints the backdrop. Opening a tile shows a three-cell summary in a native <dialog>:
-// 1 preview (large, left), 2 title and summary (top right), 3 technologies (bottom right).
+// Projects: the flagship project gets a large card on top, the rest sit in a
+// console-style row of square tiles (the selected one grows and tints the backdrop).
+// Opening any of them shows a three-cell summary in a native <dialog>:
+// 1 preview (large, left; screen and/or flow), 2 title and summary, 3 technologies.
+import PipelineDiagram from './PipelineDiagram.astro';
 import { media, techGroup } from '../content/site.ts';
-import type { CaseStudy, Content, Link } from '../content/types.ts';
+import type { CaseStudy, Content, Link, Pipeline } from '../content/types.ts';
 
 interface Props {
 	t: Content;
@@ -23,10 +25,11 @@ type Item = {
 	links: Link[];
 	status?: 'live' | 'in-progress';
 	study?: CaseStudy;
-	pipelineId?: string;
+	pipeline?: Pipeline;
 };
 
-const order = ['loyalty-backoffice', 'report-automation', 'talentlink', 'castwell', 'malobank', 'py-data-pipeline', 'this-site'];
+const FEATURED = 'loyalty-backoffice';
+const order = [FEATURED, 'report-automation', 'talentlink', 'castwell', 'malobank', 'py-data-pipeline', 'this-site'];
 
 const all: Item[] = [
 	...t.caseStudies.map((study) => ({
@@ -39,7 +42,7 @@ const all: Item[] = [
 		links: study.links,
 		status: study.status,
 		study,
-		pipelineId: t.pipelines.find((p) => p.caseId === study.id)?.id,
+		pipeline: t.pipelines.find((p) => p.caseId === study.id),
 	})),
 	...t.otherProjects.map((project) => ({
 		id: project.id,
@@ -52,6 +55,8 @@ const all: Item[] = [
 	})),
 ];
 const items = order.map((id) => all.find((item) => item.id === id)!).filter(Boolean);
+const featured = items.find((item) => item.id === FEATURED)!;
+const row = items.filter((item) => item !== featured);
 
 const groupOrder = ['frontend', 'backend', 'data', 'infra', 'other'] as const;
 const grouped = (stack: string[]) =>
@@ -63,10 +68,9 @@ const grouped = (stack: string[]) =>
 <section id="work" class="hud stage section" aria-labelledby="work-title">
 	<div class="hud-backdrop" aria-hidden="true">
 		{
-			items.map((item, i) => {
+			row.map((item, i) => {
 				const m = media[item.id];
-				const bg = m.thumb ? `url(${m.thumb})` : `radial-gradient(circle at 30% 40%, ${m.tint}, transparent 70%)`;
-				return <span data-id={item.id} class:list={{ 'is-active': i === 0 }} style={`--bg-image: ${bg}; --tint: ${m.tint}`} />;
+				return <span data-id={item.id} class:list={{ 'is-active': i === 0 }} style={`--bg-image: url(${m.thumb}); --tint: ${m.tint}`} />;
 			})
 		}
 	</div>
@@ -77,9 +81,56 @@ const grouped = (stack: string[]) =>
 			<span class="hint">{S.hint}</span>
 		</h2>
 
+		{
+			(() => {
+				const m = media[featured.id];
+				return (
+					<article class="featured" style={`--tint: ${m.tint}`} aria-labelledby="featured-title">
+						<button class="featured-shot" type="button" data-id={featured.id} aria-haspopup="dialog" aria-controls={`panel-${featured.id}`}>
+							<img src={m.preview!.src} alt="" width={m.preview!.width} height={m.preview!.height} loading="eager" decoding="async" />
+							<span class="visually-hidden">{S.open(featured.title)}</span>
+						</button>
+						<div class="featured-body">
+							<p class="featured-label mono">
+								<span aria-hidden="true">★</span> {S.featured} · {featured.year}
+							</p>
+							<h3 id="featured-title" class="featured-title">
+								{featured.title}
+							</h3>
+							<p class="featured-summary">{featured.summary}</p>
+							{featured.study?.highlights && (
+								<ul class="highlights" role="list">
+									{featured.study.highlights.map((h) => (
+										<li>
+											<span class="hl-value">{h.value}</span>
+											<span class="hl-label">{h.label}</span>
+										</li>
+									))}
+								</ul>
+							)}
+							<ul class="actions inline-list">
+								<li>
+									<button class="open-featured" type="button" data-id={featured.id} aria-haspopup="dialog" aria-controls={`panel-${featured.id}`}>
+										{S.openFeatured}
+									</button>
+								</li>
+								{featured.links.slice(0, 1).map((link) => (
+									<li>
+										<a class="arrow-link" href={link.href}>
+											{link.label}
+										</a>
+									</li>
+								))}
+							</ul>
+						</div>
+					</article>
+				);
+			})()
+		}
+
 		<ul class="tiles" role="list">
 			{
-				items.map((item, i) => {
+				row.map((item, i) => {
 					const m = media[item.id];
 					return (
 						<li>
@@ -91,13 +142,7 @@ const grouped = (stack: string[]) =>
 								aria-controls={`panel-${item.id}`}
 								style={`--tint: ${m.tint}`}
 							>
-								{m.thumb ? (
-									<img src={m.thumb} alt="" width="480" height="480" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />
-								) : (
-									<span class="tile-art mono" aria-hidden="true">
-										{m.glyph}
-									</span>
-								)}
+								<img src={m.thumb} alt="" width="480" height="480" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />
 								<span class="visually-hidden">{S.open(item.title)}</span>
 								{item.status === 'in-progress' && <span class="tile-badge mono" aria-hidden="true">WIP</span>}
 							</button>
@@ -109,7 +154,7 @@ const grouped = (stack: string[]) =>
 
 		<div class="hud-caption" aria-hidden="true">
 			{
-				items.map((item, i) => (
+				row.map((item, i) => (
 					<p data-id={item.id} class:list={{ 'is-active': i === 0 }}>
 						<span class="hud-title">{item.title}</span>
 						<span class="hud-kind mono">
@@ -127,22 +172,36 @@ const grouped = (stack: string[]) =>
 			return (
 				<dialog class="panel stage" id={`panel-${item.id}`} aria-labelledby={`panel-${item.id}-title`} style={`--tint: ${m.tint}`}>
 					<div class="panel-grid">
-						<figure class="cell cell-preview">
-							{m.preview ? (
+						<figure class="cell cell-preview" data-view={m.preview ? 'screen' : 'flow'}>
+							{m.preview && item.pipeline && (
+								<div class="view-tabs" role="group" aria-label={S.viewLabel}>
+									<button type="button" class="view-tab mono" data-show="screen" aria-pressed="true">
+										{S.screenTab}
+									</button>
+									<button type="button" class="view-tab mono" data-show="flow" aria-pressed="false">
+										{S.flowTab}
+									</button>
+								</div>
+							)}
+							{m.preview && (
 								<img
+									class:list={['view-screen', { contain: m.preview.fit === 'contain' }]}
 									src={m.preview.src}
 									alt={`${item.title}: ${item.summary}`}
 									width={m.preview.width}
 									height={m.preview.height}
 									loading="lazy"
 									decoding="async"
-									class:list={{ contain: m.preview.fit === 'contain' }}
 								/>
-							) : (
-								<div class="preview-art" aria-hidden="true">
-									<span class="mono">{m.glyph}</span>
+							)}
+							{item.pipeline && (
+								<div class="view-flow">
+									<div class="flow-scroller">
+										<PipelineDiagram pipeline={item.pipeline} label={t.ui.pipelines.diagramLabel(item.pipeline.title)} prefix={`panel-${item.pipeline.id}`} minCol={86} />
+									</div>
 								</div>
 							)}
+							{!m.preview && !item.pipeline && <img class="view-screen square" src={m.thumb} alt="" width="480" height="480" loading="lazy" decoding="async" />}
 						</figure>
 
 						<div class="cell cell-info">
@@ -153,7 +212,7 @@ const grouped = (stack: string[]) =>
 							<h3 id={`panel-${item.id}-title`}>{item.title}</h3>
 							<p class="summary">{item.summary}</p>
 
-							{(item.links.length > 0 || item.pipelineId) && (
+							{(item.links.length > 0 || item.pipeline) && (
 								<ul class="actions inline-list">
 									{item.links.map((link) => (
 										<li>
@@ -162,9 +221,9 @@ const grouped = (stack: string[]) =>
 											</a>
 										</li>
 									))}
-									{item.pipelineId && (
+									{item.pipeline && (
 										<li>
-											<a class="arrow-link down how-link" href={`#${item.pipelineId}`}>
+											<a class="arrow-link down how-link" href={`#${item.pipeline.id}`}>
 												{S.howItWorks}
 											</a>
 										</li>
@@ -263,8 +322,8 @@ const grouped = (stack: string[]) =>
 		const open = (tile: HTMLButtonElement) => {
 			const dialog = document.getElementById(`panel-${tile.dataset.id}`) as HTMLDialogElement | null;
 			if (!dialog) return;
-			const from = tile.querySelector<HTMLElement>('img, .tile-art');
-			const to = dialog.querySelector<HTMLElement>('.cell-preview > *');
+			const from = tile.querySelector<HTMLElement>('img');
+			const to = dialog.querySelector<HTMLElement>('.cell-preview > .view-screen, .cell-preview > .view-flow');
 			const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
 			if (!doc.startViewTransition || reduce.matches || !from || !to) {
 				dialog.showModal();
@@ -278,6 +337,21 @@ const grouped = (stack: string[]) =>
 			});
 			transition.finished.finally(() => (to.style.viewTransitionName = ''));
 		};
+
+				for (const trigger of hud.querySelectorAll<HTMLButtonElement>('.featured-shot, .open-featured')) {
+			trigger.addEventListener('click', () => open(trigger));
+		}
+
+		// Screen / Flow switch inside the preview cell.
+		for (const cell of hud.querySelectorAll<HTMLElement>('.cell-preview')) {
+			const tabs = [...cell.querySelectorAll<HTMLButtonElement>('.view-tab')];
+			tabs.forEach((tab) =>
+				tab.addEventListener('click', () => {
+					cell.dataset.view = tab.dataset.show;
+					tabs.forEach((other) => other.setAttribute('aria-pressed', String(other === tab)));
+				}),
+			);
+		}
 
 		for (const dialog of hud.querySelectorAll<HTMLDialogElement>('dialog')) {
 			dialog.addEventListener('click', (event) => {
@@ -378,25 +452,22 @@ const grouped = (stack: string[]) =>
 			box-shadow 0.35s ease;
 	}
 
-	.tile img,
-	.tile-art {
+	.tile img {
 		width: 100%;
 		height: 100%;
 		border-radius: inherit;
 		object-fit: cover;
 	}
 
-	.tile-art {
-		display: grid;
-		place-items: center;
-		padding: 0.5rem;
-		background:
-			radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.18) 1px, transparent 1.4px) 0 0 / 8px 8px,
-			linear-gradient(150deg, var(--tint), #1a1030 85%);
-		color: #fff;
-		font-size: clamp(0.8rem, 1.3vw, 1rem);
-		text-align: center;
-		line-height: 1.2;
+	/* Same finish on every tile: a thin inner ring and a wash of the project's tint. */
+	.tile::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+		background: linear-gradient(to top, color-mix(in srgb, var(--tint) 45%, transparent), transparent 55%);
+		pointer-events: none;
 	}
 
 	.tile.is-active {
@@ -530,31 +601,186 @@ const grouped = (stack: string[]) =>
 			#0b0811;
 	}
 
-	.cell-preview img {
+	/* Whole screenshots, never cropped: they sit on the tinted cell like on a monitor. */
+	.view-screen {
 		width: 100%;
 		height: 100%;
-		object-fit: cover;
-		object-position: top;
-	}
-
-	.cell-preview img.contain {
 		max-height: 40rem;
 		object-fit: contain;
-		object-position: center;
-		padding: 1rem;
+		padding: clamp(0.75rem, 2vw, 1.25rem);
+		filter: drop-shadow(0 18px 30px rgb(0 0 0 / 0.55));
 	}
 
-	.preview-art {
-		display: grid;
-		place-items: center;
+	.view-screen.square {
+		max-width: 26rem;
+	}
+
+	.view-flow {
 		width: 100%;
-		height: 100%;
-		min-height: 16rem;
-		background:
-			radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.16) 1px, transparent 1.5px) 0 0 / 10px 10px,
-			linear-gradient(150deg, var(--tint), #150c26 80%);
-		color: #fff;
-		font-size: clamp(1.6rem, 4vw, 2.6rem);
+		align-self: center;
+		background: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.07) 1px, transparent 1.4px) 0 0 / 18px 18px;
+	}
+
+	.flow-scroller {
+		overflow-x: auto;
+		padding: 3.25rem clamp(0.75rem, 2vw, 1.25rem) 1.25rem;
+	}
+
+	.cell-preview[data-view='screen'] > .view-flow,
+	.cell-preview[data-view='flow'] > .view-screen {
+		display: none;
+	}
+
+	.view-tabs {
+		position: absolute;
+		top: 0.75rem;
+		left: 0.75rem;
+		z-index: 2;
+		display: flex;
+		gap: 0.25rem;
+		padding: 0.25rem;
+		border-radius: 999px;
+		background: rgb(14 10 20 / 0.8);
+		backdrop-filter: blur(6px);
+	}
+
+	.view-tab {
+		padding: 0.3rem 0.8rem;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: #a99fbb;
+		font-size: 0.75rem;
+		cursor: pointer;
+	}
+
+	.view-tab[aria-pressed='true'] {
+		background: #b99cff;
+		color: #0e0a14;
+	}
+
+	.view-tab:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 2px;
+	}
+
+	/* ---------------- Featured project ---------------- */
+	.featured {
+		display: grid;
+		gap: clamp(1.25rem, 3vw, 2.5rem);
+		align-items: center;
+		margin-top: 1.5rem;
+		margin-bottom: clamp(2rem, 5vw, 3rem);
+	}
+
+	@media (min-width: 56rem) {
+		.featured {
+			grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+		}
+	}
+
+	.featured-shot {
+		position: relative;
+		display: block;
+		padding: 0;
+		border: 1px solid rgb(255 255 255 / 0.14);
+		border-radius: 16px;
+		overflow: hidden;
+		background: #0b0811;
+		cursor: pointer;
+		box-shadow:
+			0 0 0 1px color-mix(in srgb, var(--tint) 40%, transparent),
+			0 0 60px -18px var(--tint),
+			0 30px 60px -30px rgb(0 0 0 / 0.8);
+		transition:
+			transform 0.4s var(--ease-out),
+			box-shadow 0.4s ease;
+	}
+
+	.featured-shot img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.featured-shot:hover {
+		transform: translateY(-4px);
+		box-shadow:
+			0 0 0 2px var(--tint),
+			0 0 70px -14px var(--tint),
+			0 34px 60px -30px rgb(0 0 0 / 0.8);
+	}
+
+	.featured-shot:focus-visible,
+	.open-featured:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 4px;
+	}
+
+	.featured-label {
+		color: var(--accent-hi);
+		font-size: 0.8125rem;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	.featured-title {
+		margin-top: 0.5rem;
+		font-size: clamp(1.75rem, 4vw, 2.5rem);
+		letter-spacing: -0.02em;
+		line-height: 1.1;
+	}
+
+	.featured-summary {
+		margin-top: 0.75rem;
+		color: var(--muted);
+	}
+
+	.highlights {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1rem;
+		margin-top: 1.5rem;
+		padding: 0;
+		list-style: none;
+	}
+
+	.highlights li {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		padding-top: 0.75rem;
+		border-top: 1px solid rgb(255 255 255 / 0.14);
+	}
+
+	.hl-value {
+		font-size: clamp(1.4rem, 3.4vw, 2rem);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		line-height: 1;
+		color: var(--accent);
+	}
+
+	.hl-label {
+		font-size: 0.8125rem;
+		line-height: 1.35;
+		color: var(--muted);
+	}
+
+	.open-featured {
+		padding: 0.6rem 1.1rem;
+		border: 0;
+		border-radius: 999px;
+		background: var(--accent-hi);
+		color: #0e0a14;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.featured .actions {
+		align-items: center;
+		margin-top: 1.5rem;
 	}
 
 	.kind {
@@ -697,6 +923,7 @@ const grouped = (stack: string[]) =>
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.featured-shot,
 		.tile,
 		.hud-caption p,
 		.hud-backdrop span {

@@ -43,6 +43,11 @@ export const es: Content = {
 			readCase: 'Leer el caso completo',
 			howItWorks: 'Ver cómo funciona',
 			stackPending: 'Stack próximamente',
+			featured: 'Proyecto estrella',
+			openFeatured: 'Ver el proyecto',
+			screenTab: 'Pantalla',
+			flowTab: 'Flujo',
+			viewLabel: 'Vista',
 			groups: { frontend: 'Frontend', backend: 'Backend', data: 'Datos', infra: 'Infra y herramientas', other: 'Otros' },
 		},
 		pipelines: {
@@ -136,6 +141,11 @@ export const es: Content = {
 			],
 			image: { ...images.backoffice, alt: 'Dashboard del backoffice de Loyalty HUB con tarjetas de aliados' },
 			status: 'live',
+			highlights: [
+				{ value: '500+', label: 'personas de distintas áreas lo usan' },
+				{ value: '0', label: 'cargas manuales de deudas nuevas' },
+				{ value: 'Express', label: 'campañas con bases de usuarios asignados' },
+			],
 		},
 		{
 			id: 'talentlink',
@@ -223,6 +233,44 @@ export const es: Content = {
 		},
 	],
 	pipelines: [
+		{
+			id: 'pipeline-backoffice',
+			caseId: 'loyalty-backoffice',
+			title: 'Backoffice de Loyalty HUB: de archivo a cobro',
+			problem:
+				'Saber qué aliados pagaban y cuáles no era prácticamente imposible: las deudas nuevas llegaban en archivos sueltos y el seguimiento de facturas, cobros y moras se hacía en planillas.',
+			nodes: [
+				{ id: 'dag', label: 'Origen', tool: 'DAG de reportes', detail: 'El mismo DAG de Airflow que arma los reportes automáticos genera los archivos con las deudas del mes.', col: 0, row: 0 },
+				{ id: 's3', label: 'Archivos', tool: 'Amazon S3', detail: 'Los archivos quedan en S3 y el backoffice está vinculado a ellos.', col: 1, row: 0 },
+				{ id: 'load', label: 'Carga', tool: 'Deudas nuevas', detail: 'La API en Node.js detecta las deudas nuevas y las carga solas, sin que nadie suba nada a mano.', col: 2, row: 0 },
+				{ id: 'aurora', label: 'Base', tool: 'Amazon Aurora', detail: 'Cada deuda impacta en Aurora con su historial, así se sabe quién pagó y quién no.', col: 3, row: 0 },
+				{ id: 'app', label: 'Backoffice', tool: 'React + Node.js', detail: 'El panel que usan más de 500 personas de distintas áreas.', col: 4, row: 0 },
+				{ id: 'billing', label: 'Cobros', tool: 'Facturas y moras', detail: 'Asignación de facturas, fechas de cobro, control de moras y seguimiento de cada aliado.', col: 5, row: 0 },
+				{ id: 'dash', label: 'Análisis', tool: 'Dashboards', detail: 'Dashboards y gráficos con el histórico de recobro, la deuda vencida y la concentración por aliado.', col: 5, row: 1 },
+				{ id: 'camp', label: 'Campañas', tool: 'Campañas express', detail: 'Se suben las bases de usuarios asignados a cada campaña directamente desde el panel.', col: 3, row: 1 },
+			],
+			edges: [
+				['dag', 's3'],
+				['s3', 'load'],
+				['load', 'aurora'],
+				['aurora', 'app'],
+				['app', 'billing'],
+				['app', 'dash'],
+				['camp', 'app'],
+			],
+			steps: [
+				{ title: 'Las deudas salen del DAG de reportes', text: 'El DAG de reportes automáticos genera cada mes los archivos con las deudas y los deja en S3.', nodes: ['dag', 's3'] },
+				{ title: 'Se cargan solas en Aurora', text: 'El backoffice está vinculado a esos archivos: detecta las deudas nuevas y las impacta en Amazon Aurora sin carga manual.', nodes: ['load', 'aurora'] },
+				{ title: 'Facturas, cobros y moras en un solo lugar', text: 'Cada área asigna facturas, fija fechas de cobro, controla moras y sigue a cada aliado desde el mismo panel.', nodes: ['app', 'billing'] },
+				{ title: 'Dashboards para decidir', text: 'Gráficos con el histórico de recobro, la deuda vencida y qué aliados concentran la deuda.', nodes: ['app', 'dash'] },
+				{ title: 'Campañas express', text: 'Un módulo para subir las bases de usuarios asignados a cada campaña, sin pedirle nada a sistemas.', nodes: ['camp', 'app'] },
+			],
+			impact: [
+				{ value: 500, suffix: '+', label: 'personas de distintas áreas lo usan' },
+				{ value: 0, label: 'cargas manuales de deudas nuevas' },
+			],
+			status: 'live',
+		},
 		{
 			id: 'pipeline-collections',
 			caseId: 'report-automation',

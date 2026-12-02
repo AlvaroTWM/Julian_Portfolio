@@ -112,9 +112,10 @@ for (const p of pages) {
 			for (const id of ['work', 'how', 'experience', 'stack', 'about', 'contact']) {
 				await expect(page.locator(`section#${id}`)).toBeVisible();
 			}
-			await expect(page.locator('.tile')).toHaveCount(7);
+			await expect(page.locator('.featured')).toHaveCount(1);
+			await expect(page.locator('.tile')).toHaveCount(6);
 			await expect(page.locator('dialog.panel')).toHaveCount(7);
-			await expect(page.locator('article.pipeline')).toHaveCount(2);
+			await expect(page.locator('article.pipeline')).toHaveCount(3);
 		});
 
 		test('a project tile opens its summary and Escape closes it', async ({ page }) => {

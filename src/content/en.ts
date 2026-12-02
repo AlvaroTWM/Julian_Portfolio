@@ -43,6 +43,11 @@ export const en: Content = {
 			readCase: 'Read the full case',
 			howItWorks: 'See how it works',
 			stackPending: 'Stack coming soon',
+			featured: 'Flagship project',
+			openFeatured: 'Open the project',
+			screenTab: 'Screen',
+			flowTab: 'Flow',
+			viewLabel: 'View',
 			groups: { frontend: 'Frontend', backend: 'Backend', data: 'Data', infra: 'Infra & tooling', other: 'Other' },
 		},
 		pipelines: {
@@ -136,6 +141,11 @@ export const en: Content = {
 			],
 			image: { ...images.backoffice, alt: 'Loyalty HUB backoffice dashboard with partner cards' },
 			status: 'live',
+			highlights: [
+				{ value: '500+', label: 'people across departments use it' },
+				{ value: '0', label: 'manual uploads of new debts' },
+				{ value: 'Express', label: 'campaigns with assigned user lists' },
+			],
 		},
 		{
 			id: 'talentlink',
@@ -223,6 +233,44 @@ export const en: Content = {
 		},
 	],
 	pipelines: [
+		{
+			id: 'pipeline-backoffice',
+			caseId: 'loyalty-backoffice',
+			title: 'Loyalty HUB backoffice: from file to collection',
+			problem:
+				'Knowing which partners paid and which did not was close to impossible: new debts arrived in loose files, and invoices, collections and late payments were tracked in spreadsheets.',
+			nodes: [
+				{ id: 'dag', label: 'Source', tool: 'Reports DAG', detail: 'The same Airflow DAG that builds the automated reports produces the files with each month’s debts.', col: 0, row: 0 },
+				{ id: 's3', label: 'Files', tool: 'Amazon S3', detail: 'The files land in S3, and the backoffice is linked to them.', col: 1, row: 0 },
+				{ id: 'load', label: 'Load', tool: 'New debts', detail: 'The Node.js API picks up new debts and loads them on its own, with no manual upload.', col: 2, row: 0 },
+				{ id: 'aurora', label: 'Database', tool: 'Amazon Aurora', detail: 'Every debt is written to Aurora with its history, so it is clear who paid and who did not.', col: 3, row: 0 },
+				{ id: 'app', label: 'Backoffice', tool: 'React + Node.js', detail: 'The panel used by 500+ people across departments.', col: 4, row: 0 },
+				{ id: 'billing', label: 'Collections', tool: 'Invoices & late fees', detail: 'Invoice assignment, collection dates, late-payment control and per-partner follow-up.', col: 5, row: 0 },
+				{ id: 'dash', label: 'Analysis', tool: 'Dashboards', detail: 'Dashboards and charts with collection history, overdue debt and concentration by partner.', col: 5, row: 1 },
+				{ id: 'camp', label: 'Campaigns', tool: 'Express campaigns', detail: 'User lists assigned to each campaign are uploaded straight from the panel.', col: 3, row: 1 },
+			],
+			edges: [
+				['dag', 's3'],
+				['s3', 'load'],
+				['load', 'aurora'],
+				['aurora', 'app'],
+				['app', 'billing'],
+				['app', 'dash'],
+				['camp', 'app'],
+			],
+			steps: [
+				{ title: 'Debts come out of the reports DAG', text: 'Each month the automated reports DAG produces the files with the debts and drops them in S3.', nodes: ['dag', 's3'] },
+				{ title: 'They load into Aurora on their own', text: 'The backoffice is linked to those files: it detects new debts and writes them to Amazon Aurora with no manual upload.', nodes: ['load', 'aurora'] },
+				{ title: 'Invoices, collections and late payments in one place', text: 'Each department assigns invoices, sets collection dates, tracks late payments and follows each partner from the same panel.', nodes: ['app', 'billing'] },
+				{ title: 'Dashboards to decide', text: 'Charts with collection history, overdue debt and which partners hold most of the debt.', nodes: ['app', 'dash'] },
+				{ title: 'Express campaigns', text: 'A module to upload the user lists assigned to each campaign, without a ticket to IT.', nodes: ['camp', 'app'] },
+			],
+			impact: [
+				{ value: 500, suffix: '+', label: 'people across departments use it' },
+				{ value: 0, label: 'manual uploads of new debts' },
+			],
+			status: 'live',
+		},
 		{
 			id: 'pipeline-collections',
 			caseId: 'report-automation',

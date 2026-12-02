@@ -1,9 +1,9 @@
 ---
-// "How it works": each data pipeline told in three parts (problem, how, impact).
-// The diagram is generated from the content data: SVG for the connections and the
-// travelling data dots, HTML buttons for the stages. Scrolling through the steps
-// lights up the stages each step talks about.
-import type { Content, Pipeline } from '../content/types.ts';
+// "How it works": each pipeline in one screen. Problem and impact on top, the
+// animated diagram in the middle, and a stepper under it that walks through the
+// stages on its own (or on click) and lights up the boxes each step talks about.
+import PipelineDiagram from './PipelineDiagram.astro';
+import type { Content } from '../content/types.ts';
 
 interface Props {
 	t: Content;
@@ -11,50 +11,6 @@ interface Props {
 
 const { t } = Astro.props;
 const P = t.ui.pipelines;
-
-const COL = 200;
-const ROW = 128;
-const NW = 160;
-const NH = 76;
-const PAD_X = 20;
-const PAD_Y = (ROW - NH) / 2;
-
-const layout = (p: Pipeline) => {
-	const cols = Math.max(...p.nodes.map((n) => n.col)) + 1;
-	const rows = Math.max(...p.nodes.map((n) => n.row)) + 1;
-	const W = cols * COL;
-	const H = rows * ROW;
-	const pos = Object.fromEntries(p.nodes.map((n) => [n.id, { x: n.col * COL + PAD_X, y: n.row * ROW + PAD_Y, row: n.row }]));
-	const edges = p.edges.map(([from, to], i) => {
-		const a = pos[from];
-		const b = pos[to];
-		let d: string;
-		if (a.x === b.x) {
-			// Same column: straight vertical line between facing edges.
-			const down = b.row > a.row;
-			const [x, y1, y2] = [a.x + NW / 2, down ? a.y + NH : a.y, down ? b.y : b.y + NH];
-			d = `M${x} ${y1} L${x} ${y2}`;
-		} else if (a.row === b.row) {
-			const [x1, y1, x2, y2] = [a.x + NW, a.y + NH / 2, b.x, b.y + NH / 2];
-			const mx = (x1 + x2) / 2;
-			d = `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`;
-		} else if (b.row < a.row) {
-			// Target above: leave from the side facing it, arrive at its bottom.
-			const right = b.x >= a.x;
-			const [x1, y1] = [right ? a.x + NW : a.x, a.y + NH / 2];
-			const [x2, y2] = [b.x + NW / 2, b.y + NH];
-			d = `M${x1} ${y1} C${x2} ${y1} ${x2} ${y1} ${x2} ${y2}`;
-		} else {
-			const [x1, y1, x2, y2] = [a.x + NW, a.y + NH / 2, b.x, b.y + NH / 2];
-			const mx = (x1 + x2) / 2;
-			d = `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`;
-		}
-		return { id: `${p.id}-e${i}`, from, to, d };
-	});
-	return { W, H, cols, pos, edges };
-};
-
-const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
 ---
 
 <section id="how" class="section how" aria-labelledby="how-title">
@@ -67,102 +23,72 @@ const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
 
 		{
 			t.pipelines.map((p) => {
-				const { W, H, cols, pos, edges } = layout(p);
 				return (
 					<article class="pipeline" id={p.id} aria-labelledby={`${p.id}-title`} data-pipeline>
-						<p class="kind mono">
-							{p.status === 'in-progress' && <span class="badge">{t.ui.caseLabels.inProgress}</span>}
-						</p>
-						<h3 id={`${p.id}-title`}>{p.title}</h3>
-
-						<div class="problem">
-							<h4 class="label mono">{P.problem}</h4>
-							<p>{p.problem}</p>
+						<div class="head">
+							<div>
+								{p.status === 'in-progress' && <span class="badge">{t.ui.caseLabels.inProgress}</span>}
+								<h3 id={`${p.id}-title`}>{p.title}</h3>
+								<p class="problem">
+									<span class="label mono">{P.problem}</span>
+									{p.problem}
+								</p>
+							</div>
+							<div class="impact">
+								<h4 class="label mono">{P.impact}</h4>
+								{p.impact.length > 0 ? (
+									<ul role="list">
+										{p.impact.map((item) => (
+											<li>
+												<span class="value" data-count={item.value} data-prefix={item.prefix ?? ''} data-suffix={item.suffix ?? ''}>
+													{`${item.prefix ?? ''}${item.value}${item.suffix ?? ''}`}
+												</span>
+												<span class="impact-label">{item.label}</span>
+											</li>
+										))}
+									</ul>
+								) : (
+									<p class="muted">{P.impactPending}</p>
+								)}
+							</div>
 						</div>
 
-						<h4 class="label mono how-label">{P.how}</h4>
-						<div class="how-grid">
-							<div class="diagram-col">
-								<div class="screen stage">
-									<div class="scroller">
-										<div
-											class="diagram"
-											role="group"
-											aria-label={P.diagramLabel(p.title)}
-											style={`aspect-ratio: ${W} / ${H}; min-width: ${cols * 128}px`}
-										>
-											<svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-												{edges.map((e) => (
-													<path id={e.id} class="edge" d={e.d} data-from={e.from} data-to={e.to} />
-												))}
-												{edges.map((e, i) =>
-													[0, 1].map((k) => (
-														<circle class="dot" r="4" data-from={e.from} data-to={e.to}>
-															<animateMotion dur="2.4s" repeatCount="indefinite" begin={`-${(k * 1.2 + i * 0.35).toFixed(2)}s`}>
-																<mpath href={`#${e.id}`} />
-															</animateMotion>
-														</circle>
-													)),
-												)}
-											</svg>
-											{p.nodes.map((n) => (
-												<button
-													type="button"
-													class="node"
-													data-node={n.id}
-													data-detail={n.detail}
-													aria-pressed="false"
-													style={`left: ${pct(pos[n.id].x, W)}; top: ${pct(pos[n.id].y, H)}; width: ${pct(NW, W)}; height: ${pct(NH, H)}`}
-												>
-													<span class="node-label mono">{n.label}</span>
-													<span class="node-tool">{n.tool}</span>
-												</button>
-											))}
-										</div>
-									</div>
-									<div class="screen-foot">
-										<p class="node-detail" aria-live="polite" data-hint={P.nodeHint}>
-											{P.nodeHint}
-										</p>
-										<button type="button" class="pause mono" data-pause={P.pause} data-play={P.play} aria-pressed="false">
-											<span aria-hidden="true" class="pause-icon">❚❚</span>
-											<span class="pause-text">{P.pause}</span>
-										</button>
-									</div>
-								</div>
+						<div class="screen stage">
+							<div class="scroller">
+								<PipelineDiagram pipeline={p} label={P.diagramLabel(p.title)} interactive />
 							</div>
 
-							<ol class="steps">
-								{p.steps.map((step, i) => (
-									<li class="step" data-nodes={step.nodes.join(' ')}>
-										<span class="num mono" aria-hidden="true">
-											{String(i + 1).padStart(2, '0')}
-										</span>
-										<h5>{step.title}</h5>
-										<p>{step.text}</p>
-									</li>
-								))}
-							</ol>
-						</div>
-
-						<div class="impact">
-							<h4 class="label mono">{P.impact}</h4>
-							{p.impact.length > 0 ? (
-								<ul role="list">
-									{p.impact.map((item) => (
+							<div class="stepper">
+								<ol class="step-tabs" role="list">
+									{p.steps.map((step, i) => (
 										<li>
-											<span class="value" data-count={item.value} data-prefix={item.prefix ?? ''} data-suffix={item.suffix ?? ''}>
-												{item.prefix}
-												{item.value}
-												{item.suffix}
-											</span>
-											<span class="impact-label">{item.label}</span>
+											<button
+												type="button"
+												class:list={['step-tab', 'mono', { 'is-active': i === 0 }]}
+												data-nodes={step.nodes.join(' ')}
+												aria-pressed={i === 0 ? 'true' : 'false'}
+											>
+												{String(i + 1).padStart(2, '0')}
+												<span class="visually-hidden">{step.title}</span>
+												<span class="progress" aria-hidden="true" />
+											</button>
 										</li>
 									))}
-								</ul>
-							) : (
-								<p class="muted">{P.impactPending}</p>
-							)}
+								</ol>
+								<button type="button" class="pause mono" data-pause={P.pause} data-play={P.play} aria-pressed="false">
+									<span aria-hidden="true" class="pause-icon">❚❚</span>
+									<span class="pause-text">{P.pause}</span>
+								</button>
+								<div class="step-panels" aria-live="polite">
+									{p.steps.map((step, i) => (
+										<div class="step-panel" data-panel={i} hidden={i !== 0}>
+											<h5>{step.title}</h5>
+											<p>{step.text}</p>
+										</div>
+									))}
+									<p class="step-panel node-detail" hidden />
+								</div>
+							</div>
 						</div>
 					</article>
 				);
@@ -173,54 +99,97 @@ const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
 
 <script>
 	const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const STEP_MS = 5200;
 
 	for (const article of document.querySelectorAll<HTMLElement>('[data-pipeline]')) {
 		const svg = article.querySelector('svg')!;
 		const nodes = [...article.querySelectorAll<HTMLButtonElement>('.node')];
-		const edgesAndDots = [...article.querySelectorAll<SVGElement>('[data-from]')];
-		const steps = [...article.querySelectorAll<HTMLElement>('.step')];
+		const lit = [...article.querySelectorAll<SVGElement>('[data-from]')];
+		const tabs = [...article.querySelectorAll<HTMLButtonElement>('.step-tab')];
+		const panels = [...article.querySelectorAll<HTMLElement>('[data-panel]')];
 		const detail = article.querySelector<HTMLElement>('.node-detail')!;
 		const pause = article.querySelector<HTMLButtonElement>('.pause')!;
+		let current = 0;
+		let timer = 0;
+		let visible = false;
 
 		const light = (ids: string[]) => {
 			const set = new Set(ids);
 			article.classList.toggle('has-focus', set.size > 0);
 			nodes.forEach((n) => n.classList.toggle('is-lit', set.has(n.dataset.node!)));
-			edgesAndDots.forEach((e) => e.classList.toggle('is-lit', set.has(e.dataset.from!) || set.has(e.dataset.to!)));
+			lit.forEach((e) => e.classList.toggle('is-lit', set.has(e.dataset.from!) || set.has(e.dataset.to!)));
 		};
 
-		// Scroll-driven steps: the step crossing the middle of the screen is the active one.
-		const observer = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					if (!entry.isIntersecting) continue;
-					const step = entry.target as HTMLElement;
-					steps.forEach((s) => s.classList.toggle('is-active', s === step));
-					light(step.dataset.nodes!.split(' '));
-				}
-			},
-			{ rootMargin: '-45% 0px -45% 0px' },
+		const show = (i: number) => {
+			current = (i + tabs.length) % tabs.length;
+			tabs.forEach((tab, k) => {
+				tab.classList.toggle('is-active', k === current);
+				tab.setAttribute('aria-pressed', String(k === current));
+			});
+			panels.forEach((panel, k) => (panel.hidden = k !== current));
+			detail.hidden = true;
+			nodes.forEach((n) => n.setAttribute('aria-pressed', 'false'));
+			light(tabs[current].dataset.nodes!.split(' '));
+		};
+
+		const paused = () => article.classList.contains('is-paused');
+		const schedule = () => {
+			window.clearTimeout(timer);
+			article.classList.remove('is-ticking');
+			if (paused() || !visible || reduce) return;
+			void article.offsetWidth; // restart the progress bar animation
+			article.classList.add('is-ticking');
+			timer = window.setTimeout(() => {
+				show(current + 1);
+				schedule();
+			}, STEP_MS);
+		};
+
+		const setPaused = (value: boolean) => {
+			if (value) svg.pauseAnimations();
+			else svg.unpauseAnimations();
+			article.classList.toggle('is-paused', value);
+			pause.setAttribute('aria-pressed', String(value));
+			pause.querySelector('.pause-text')!.textContent = value ? pause.dataset.play! : pause.dataset.pause!;
+			pause.querySelector('.pause-icon')!.textContent = value ? '▶' : '❚❚';
+			schedule();
+		};
+
+		tabs.forEach((tab, i) =>
+			tab.addEventListener('click', () => {
+				show(i);
+				setPaused(true);
+			}),
 		);
-		steps.forEach((s) => observer.observe(s));
 
 		nodes.forEach((node) => {
 			node.addEventListener('click', () => {
 				const on = node.getAttribute('aria-pressed') !== 'true';
-				nodes.forEach((n) => n.setAttribute('aria-pressed', String(n === node && on)));
-				detail.textContent = on ? `${node.querySelector('.node-tool')!.textContent}: ${node.dataset.detail}` : detail.dataset.hint!;
-				if (on) light([node.dataset.node!]);
+				setPaused(true);
+				if (on) {
+					nodes.forEach((n) => n.setAttribute('aria-pressed', String(n === node)));
+					panels.forEach((panel) => (panel.hidden = true));
+					detail.hidden = false;
+					detail.textContent = `${node.querySelector('.node-tool')!.textContent}: ${node.dataset.detail}`;
+					light([node.dataset.node!]);
+				} else {
+					show(current);
+				}
 			});
 		});
 
-		const setPaused = (paused: boolean) => {
-			if (paused) svg.pauseAnimations();
-			else svg.unpauseAnimations();
-			article.classList.toggle('is-paused', paused);
-			pause.setAttribute('aria-pressed', String(paused));
-			pause.querySelector('.pause-text')!.textContent = paused ? pause.dataset.play! : pause.dataset.pause!;
-			pause.querySelector('.pause-icon')!.textContent = paused ? '▶' : '❚❚';
-		};
-		pause.addEventListener('click', () => setPaused(!article.classList.contains('is-paused')));
+		pause.addEventListener('click', () => setPaused(!paused()));
+
+		// Only advance while the pipeline is on screen.
+		new IntersectionObserver(
+			([entry]) => {
+				visible = entry.isIntersecting;
+				schedule();
+			},
+			{ threshold: 0.4 },
+		).observe(article);
+
+		show(0);
 		if (reduce) setPaused(true);
 
 		// Impact counters count up the first time they appear.
@@ -257,18 +226,24 @@ const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
 	}
 
 	.pipeline {
-		margin-top: clamp(3rem, 8vw, 4.5rem);
-		padding-top: clamp(2rem, 5vw, 3rem);
+		margin-top: clamp(2.5rem, 6vw, 3.5rem);
+	}
+
+	.pipeline + .pipeline {
+		padding-top: clamp(2.5rem, 6vw, 3.5rem);
 		border-top: 1px solid var(--line);
 	}
 
-	.pipeline:first-of-type {
-		border-top: 0;
-		padding-top: 0;
+	.head {
+		display: grid;
+		gap: 1.25rem 3rem;
+		align-items: end;
 	}
 
-	.kind:empty {
-		display: none;
+	@media (min-width: 56rem) {
+		.head {
+			grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+		}
 	}
 
 	.badge {
@@ -289,6 +264,7 @@ const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
 	}
 
 	.label {
+		display: block;
 		font-size: 0.75rem;
 		font-weight: 500;
 		letter-spacing: 0.08em;
@@ -298,50 +274,57 @@ const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
 
 	.problem {
 		max-width: var(--measure);
-		margin-top: 1.25rem;
-		padding: 1rem 1.25rem;
+		margin-top: 0.9rem;
+		padding-left: 1rem;
 		border-left: 2px solid var(--accent);
-		background: var(--surface);
+		color: var(--muted);
 	}
 
-	.problem p {
-		margin-top: 0.35rem;
+	.problem .label {
+		margin-bottom: 0.25rem;
 	}
 
-	.how-label {
-		margin-top: 2.25rem;
+	.impact ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 2rem;
+		margin-top: 0.5rem;
+		padding: 0;
+		list-style: none;
 	}
 
-	.how-grid {
-		display: grid;
-		gap: 1.5rem;
-		margin-top: 1rem;
+	.impact li {
+		display: flex;
+		flex-direction: column;
+		max-width: 14rem;
 	}
 
-	.how-grid > * {
-		min-width: 0;
+	.value {
+		font-size: clamp(2rem, 5vw, 2.75rem);
+		font-weight: 600;
+		letter-spacing: -0.03em;
+		line-height: 1.05;
+		color: var(--accent);
+		font-variant-numeric: tabular-nums;
 	}
 
-	/* Diagram pinned on top (full width), steps scroll underneath. */
-	.diagram-col {
-		position: sticky;
-		top: 0;
-		z-index: 2;
-		padding-block: 0.75rem;
-		background: linear-gradient(var(--bg) 85%, transparent);
+	.impact-label {
+		color: var(--muted);
+		font-size: 0.875rem;
+		line-height: 1.35;
 	}
 
-	.steps {
-		max-width: var(--measure);
-		margin-left: auto;
-		margin-right: auto;
-		width: 100%;
+	.impact p {
+		margin-top: 0.5rem;
 	}
 
+	/* The screen is always dark, in both themes. */
 	.screen {
+		margin-top: 1.5rem;
 		border: 1px solid var(--line);
 		border-radius: 16px;
 		overflow: hidden;
+		color: #eee9f6;
 		background:
 			radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.07) 1px, transparent 1.4px) 0 0 / 18px 18px,
 			radial-gradient(ellipse at 50% 0%, rgb(107 47 214 / 0.35), transparent 70%),
@@ -353,124 +336,84 @@ const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
 		padding: clamp(0.75rem, 2vw, 1.25rem);
 	}
 
-	.diagram {
-		position: relative;
-		width: 100%;
-		container-type: inline-size;
+	.stepper {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0.75rem 1rem;
+		align-items: center;
+		padding: 0.9rem clamp(0.75rem, 2vw, 1.25rem) 1.1rem;
+		border-top: 1px solid rgb(255 255 255 / 0.1);
 	}
 
-	svg {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		overflow: visible;
-	}
-
-	.edge {
-		fill: none;
-		stroke: rgb(185 156 255 / 0.35);
-		stroke-width: 2;
-		stroke-dasharray: 5 6;
-		transition: stroke 0.3s ease;
-	}
-
-	.dot {
-		fill: var(--accent);
-		filter: drop-shadow(0 0 4px var(--accent));
-		transition: opacity 0.3s ease;
-	}
-
-	.has-focus .edge:not(.is-lit) {
-		stroke: rgb(185 156 255 / 0.12);
-	}
-
-	.has-focus .dot:not(.is-lit) {
-		opacity: 0.15;
-	}
-
-	.edge.is-lit {
-		stroke: var(--accent);
-	}
-
-	.dot.is-lit {
-		fill: var(--accent-hi);
-	}
-
-	.node {
-		position: absolute;
+	.step-tabs {
 		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		gap: 0.1rem;
-		padding: 0 4cqw 0 1.6cqw;
-		border: 1px solid rgb(185 156 255 / 0.35);
-		border-radius: 10px;
-		background: #18121f;
-		color: var(--text);
-		text-align: left;
-		font: inherit;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		padding: 0;
+		list-style: none;
+	}
+
+	.step-tab {
+		position: relative;
+		overflow: hidden;
+		min-width: 2.75rem;
+		height: 2rem;
+		padding: 0 0.6rem;
+		border: 1px solid rgb(255 255 255 / 0.16);
+		border-radius: 999px;
+		background: transparent;
+		color: #a99fbb;
+		font-size: 0.75rem;
 		cursor: pointer;
 		transition:
-			border-color 0.3s ease,
-			box-shadow 0.3s ease,
-			opacity 0.3s ease,
-			transform 0.3s var(--ease-out);
+			background 0.3s ease,
+			color 0.3s ease,
+			border-color 0.3s ease;
 	}
 
-	.node-label {
-		font-size: clamp(0.5625rem, 1.25cqw, 0.75rem);
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		color: var(--muted);
+	.step-tab.is-active {
+		border-color: #b99cff;
+		background: rgb(185 156 255 / 0.16);
+		color: #eee9f6;
 	}
 
-	.node-tool {
-		font-size: clamp(0.6875rem, 1.75cqw, 1rem);
-		font-weight: 500;
-		line-height: 1.15;
-	}
-
-	.has-focus .node:not(.is-lit) {
-		opacity: 0.45;
-	}
-
-	.node.is-lit,
-	.node[aria-pressed='true'] {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 1px var(--accent), 0 0 24px -4px var(--accent);
-		transform: translateY(-2px);
-	}
-
-	.node:focus-visible {
+	.step-tab:focus-visible,
+	.pause:focus-visible {
 		outline: 2px solid #fff;
 		outline-offset: 3px;
 	}
 
-	.screen-foot {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 0.75rem clamp(0.75rem, 2vw, 1.25rem);
-		border-top: 1px solid var(--line);
+	/* Thin bar that fills while a step is on screen, before moving on. */
+	.progress {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		height: 2px;
+		width: 100%;
+		background: #f0abfc;
+		transform: scaleX(0);
+		transform-origin: left;
 	}
 
-	.node-detail {
-		font-size: 0.875rem;
-		color: var(--muted);
+	.is-ticking .step-tab.is-active .progress {
+		animation: fill 5.2s linear forwards;
+	}
+
+	@keyframes fill {
+		to {
+			transform: scaleX(1);
+		}
 	}
 
 	.pause {
-		flex: none;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.45rem;
 		padding: 0.3rem 0.7rem;
-		border: 1px solid var(--line);
+		border: 1px solid rgb(255 255 255 / 0.16);
 		border-radius: 999px;
 		background: transparent;
-		color: var(--text);
+		color: #eee9f6;
 		font-size: 0.75rem;
 		cursor: pointer;
 	}
@@ -479,109 +422,61 @@ const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
 		font-size: 0.625rem;
 	}
 
-	.steps {
-		padding: 0;
-		list-style: none;
-	}
-
-	.step {
-		position: relative;
-		min-height: 38vh;
-		padding: 1rem 0 1rem 3rem;
-		color: var(--muted);
-		transition: color 0.35s ease;
-	}
-
-	.step:last-child {
-		min-height: 0;
-	}
-
-	.step.is-active {
-		color: var(--text);
-	}
-
-	.num {
-		position: absolute;
-		left: 0;
-		top: 1.15rem;
+	.step-panels {
+		grid-column: 1 / -1;
 		display: grid;
-		place-items: center;
-		width: 2rem;
-		height: 2rem;
-		border: 1px solid var(--line);
-		border-radius: 50%;
-		font-size: 0.75rem;
-		color: var(--muted);
-		transition:
-			background 0.3s ease,
-			color 0.3s ease,
-			border-color 0.3s ease;
+		min-height: 5.25rem;
 	}
 
-	.step.is-active .num {
-		border-color: var(--accent);
-		background: var(--accent);
-		color: var(--on-accent);
+	.step-panel {
+		grid-area: 1 / 1;
+		max-width: 46rem;
+		animation: panel-in 0.35s var(--ease-out) both;
+	}
+
+	.step-panel[hidden] {
+		display: none;
+	}
+
+	@keyframes panel-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
 	}
 
 	h5 {
-		margin-top: 0.2rem;
-		font-size: 1.15rem;
+		margin: 0;
+		font-size: 1.1rem;
 		font-weight: 600;
 		line-height: 1.3;
 	}
 
-	.step p {
-		margin-top: 0.4rem;
-		color: var(--muted);
+	.step-panel p,
+	.node-detail {
+		margin-top: 0.3rem;
+		color: #a99fbb;
 	}
 
-	.impact {
-		margin-top: 1.5rem;
-	}
-
-	.impact ul {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1rem 3rem;
-		margin-top: 0.9rem;
-		padding: 0;
-		list-style: none;
-	}
-
-	.impact li {
-		display: flex;
-		flex-direction: column;
-	}
-
-	.value {
-		font-size: clamp(2.25rem, 6vw, 3.25rem);
-		font-weight: 600;
-		letter-spacing: -0.03em;
-		line-height: 1.05;
-		color: var(--accent);
-		font-variant-numeric: tabular-nums;
-	}
-
-	.impact-label {
-		color: var(--muted);
-		font-size: 0.9375rem;
-	}
-
-	.impact p {
-		margin-top: 0.5rem;
+	@media (max-width: 30rem) {
+		.pause-text {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.dot {
-			display: none;
+		.step-tab,
+		.step-panel {
+			transition: none;
+			animation: none;
 		}
 
-		.node,
-		.step,
-		.num,
-		.edge {
-			transition: none;
+		.is-ticking .step-tab.is-active .progress {
+			animation: none;
 		}
 	}
 </style>

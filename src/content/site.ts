@@ -24,23 +24,21 @@ export const SPOTIFY_PLAYLIST = '1QiiDjWpg4k7VlxnDQKKyF';
 
 /** Images and tint per project: the glow around its tile and the backdrop wash. */
 type Media = {
-	thumb?: string;
+	thumb: string;
 	preview?: { src: string; width: number; height: number; fit?: 'cover' | 'contain' };
 	tint: string;
-	/** Short text drawn on generated tiles when there is no screenshot. */
-	glyph?: string;
 };
 
 export const media: Record<string, Media> = {
 	'loyalty-backoffice': {
 		thumb: '/projects/thumbs/loyalty.webp',
-		preview: { src: '/projects/preview/loyalty.webp', width: 1400, height: 784 },
+		preview: { src: '/projects/preview/loyalty.webp', width: 1600, height: 1000 },
 		tint: '#6d5bf5',
 	},
-	'report-automation': { tint: '#9b6bff', glyph: 'Airflow → n8n' },
+	'report-automation': { thumb: '/projects/thumbs/report-automation.webp', tint: '#9b6bff' },
 	talentlink: {
 		thumb: '/projects/thumbs/talentlink.webp',
-		preview: { src: '/projects/preview/talentlink.webp', width: 1200, height: 627 },
+		preview: { src: '/projects/preview/talentlink.webp', width: 1600, height: 836 },
 		tint: '#c76bff',
 	},
 	castwell: {
@@ -53,8 +51,8 @@ export const media: Record<string, Media> = {
 		preview: { src: '/projects/preview/malobank.webp', width: 900, height: 1239, fit: 'contain' },
 		tint: '#f0abfc',
 	},
-	'py-data-pipeline': { tint: '#7c8bff', glyph: 'dbt · DuckDB' },
-	'this-site': { tint: '#b99cff', glyph: '</>' },
+	'py-data-pipeline': { thumb: '/projects/thumbs/py-data-pipeline.webp', tint: '#7c8bff' },
+	'this-site': { thumb: '/projects/thumbs/this-site.webp', tint: '#b99cff' },
 };
 
 const groups: Record<string, 'frontend' | 'backend' | 'data' | 'infra'> = {
